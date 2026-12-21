@@ -1,0 +1,33 @@
+# Kanalmatik (çok kullanıcılı sürüm)
+
+Instagram Reels ve YouTube Shorts hesaplarının içerik pilini izleyen, ekipçe kullanılan ve Claude'a bağlanan web uygulaması.
+Next.js 16 (Vercel) + Supabase (giriş, veritabanı, RLS). Paylaşım servisi olarak Relay kullanılır.
+
+## Neler var
+- **Giriş:** e-posta + şifre ya da e-posta linki (Supabase Auth). İlk kayıt olan kişi platform yöneticisi olur.
+- **Çalışma alanı:** her marka/müşteri ayrı alan. Roller: sahip, yönetici, üye. Davet linkiyle ekip.
+- **Bağlantılar:** Relay anahtarı (AES-256-GCM ile şifreli saklanır). Kanallar, diller ve bağlı IG/YT hesapları otomatik gelir.
+- **Hesaplar:** her hesap için yatay pil (bugünden itibaren kesintisiz planlı gün), boş günler, hatalar. Takvim: 14 gün.
+- **Yönetim (/admin):** bütün kullanıcılar, çalışma alanları, bağlantı hataları, son olaylar; yönetici yetkisi verme.
+- **Claude (MCP):** `/api/mcp` adresinde MCP sunucusu. Kişisel `km_…` anahtarı ile. Araçlar: `hesaplari_listele`, `takvimi_getir`, `esitle`;
+  planlama izinli anahtarda ayrıca `yukleme_linki_al`, `paylasim_planla` (aynı güne çift paylaşım koruması), `paylasim_sil`.
+- **Eşitleme:** panel açılınca 10 dakikadan eski veriler tazelenir; Vercel Cron günde bir kez hepsini eşitler.
+
+## Kurulum
+1. **Supabase:** yeni proje aç. SQL Editor'de `supabase/migrations/0001_kanalmatik.sql` dosyasını çalıştır.
+   Authentication › URL Configuration: Site URL = Vercel adresin, Redirect URLs'e `https://<adres>/auth/callback` ekle.
+2. **Vercel:** bu depoyu içe aktar, **Root Directory = `web`**. Ortam değişkenleri (`.env.example`):
+   `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`,
+   `KANALMATIK_SIFRE_ANAHTARI` (`openssl rand -base64 32`), `NEXT_PUBLIC_SITE_URL`, `CRON_SECRET` (`openssl rand -hex 24`).
+3. Siteye gir, kayıt ol (ilk hesap yönetici olur), çalışma alanı aç, Bağlantılar'dan Relay anahtarını gir.
+4. Claude sayfasından anahtar üret ve adresi Claude'a ekle:
+   - claude.ai / masaüstü: Ayarlar › Connectors › Özel bağlayıcı: `https://<adres>/api/mcp/km_…`
+   - Claude Code: `claude mcp add --transport http kanalmatik https://<adres>/api/mcp --header "Authorization: Bearer km_…"`
+
+## Geliştirme
+```bash
+cd web && npm install && cp .env.example .env.local   # değerleri doldur
+npm run dev
+```
+
+Depo kökündeki statik panel (GitHub Pages) olduğu gibi duruyor; bu uygulama yalnız `web/` klasöründe.
