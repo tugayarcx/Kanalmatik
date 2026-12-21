@@ -1,3 +1,3 @@
-# İçerik Akışı
+# Kanalmatik
 
-12 hesabın içerik durumunu gösteren statik panel (Ayarlar adımı yok). `veri.json` ajan tarafından yenilenir.
+12 hesabın içerik durumunu gösteren statik panel. `veri.json` ajan tarafından yenilenir.
