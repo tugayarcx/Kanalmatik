@@ -1,0 +1,77 @@
+import { redirect } from "next/navigation";
+import { Logo } from "@/components/Logo";
+import { Nav } from "@/components/Nav";
+import { Gonder } from "@/components/Form";
+import { oturum } from "@/lib/oturum";
+import { yoneticiIstemci } from "@/lib/supabase/admin";
+import { yoneticilikAyarla } from "../panel/eylemler";
+
+const tarih = (s: string | null) => (s ? new Date(s).toLocaleString("tr-TR", { timeZone: "Europe/Istanbul", dateStyle: "short", timeStyle: "short" }) : "—");
+
+export default async function Yonetim() {
+  const { profil } = await oturum();
+  if (!profil?.yonetici) redirect("/panel");
+  const db = yoneticiIstemci();
+  const [{ data: kisiler }, { data: alanlar }, { data: uyeler }, { data: hesaplar }, { data: bag }, { data: olaylar }, { count: anahtar }] = await Promise.all([
+    db.from("profiller").select("id, email, ad, yonetici, olusturma").order("olusturma", { ascending: false }),
+    db.from("calisma_alanlari").select("id, ad, hedef_gun, olusturma").order("olusturma", { ascending: false }),
+    db.from("uyeler").select("calisma_alani, kullanici, rol"),
+    db.from("hesaplar").select("calisma_alani, platform"),
+    db.from("baglantilar").select("calisma_alani, son_senk, son_hata"),
+    db.from("olaylar").select("zaman, kaynak, tur, calisma_alani, kullanici, detay").order("zaman", { ascending: false }).limit(40),
+    db.from("api_anahtarlari").select("id", { count: "exact", head: true }).is("iptal", null),
+  ]);
+  const ad = new Map((alanlar || []).map((a) => [a.id, a.ad]));
+  const kisi = new Map((kisiler || []).map((k) => [k.id, k.email]));
+  const say = <T,>(l: T[] | null, f: (x: T) => boolean) => (l || []).filter(f).length;
+  return (
+    <div className="kap">
+      <header className="ustbar"><Logo href="/panel" /><span className="bosluk" /><span className="soluk">Platform yönetimi</span></header>
+      <Nav admin />
+      <main>
+        <section className="ozet">
+          <div className="kart"><b>{kisiler?.length ?? 0}</b><span className="soluk">kullanıcı</span></div>
+          <div className="kart"><b>{alanlar?.length ?? 0}</b><span className="soluk">çalışma alanı</span></div>
+          <div className="kart"><b>{hesaplar?.length ?? 0}</b><span className="soluk">bağlı hesap</span></div>
+          <div className="kart"><b>{anahtar ?? 0}</b><span className="soluk">Claude anahtarı</span></div>
+          <div className="kart"><b style={{ color: say(bag, (b) => !!b.son_hata) ? "var(--kotu)" : undefined }}>{say(bag, (b) => !!b.son_hata)}</b><span className="soluk">hatalı bağlantı</span></div>
+        </section>
+        <section className="kart">
+          <h2>Çalışma alanları</h2>
+          <table>
+            <thead><tr><th>Ad</th><th>Üye</th><th>Hesap</th><th>Bağlantı</th><th>Son eşitleme</th><th>Açılış</th></tr></thead>
+            <tbody>{(alanlar || []).map((a) => {
+              const b = (bag || []).filter((x) => x.calisma_alani === a.id);
+              return (<tr key={a.id}><td>{a.ad}</td><td>{say(uyeler, (u) => u.calisma_alani === a.id)}</td><td>{say(hesaplar, (h) => h.calisma_alani === a.id)}</td>
+                <td>{b.length}{b.some((x) => x.son_hata) && <span className="rozet kotu"> hata</span>}</td>
+                <td className="soluk kucuk">{tarih(b.map((x) => x.son_senk).filter(Boolean).sort().at(-1) ?? null)}</td><td className="soluk kucuk">{tarih(a.olusturma)}</td></tr>);
+            })}</tbody>
+          </table>
+        </section>
+        <section className="kart">
+          <h2>Kullanıcılar</h2>
+          <table>
+            <thead><tr><th>Kişi</th><th>Alanlar</th><th>Kayıt</th><th>Platform yöneticisi</th></tr></thead>
+            <tbody>{(kisiler || []).map((k) => (
+              <tr key={k.id}>
+                <td>{k.ad || "—"}<br /><span className="soluk kucuk">{k.email}</span></td>
+                <td className="kucuk">{(uyeler || []).filter((u) => u.kullanici === k.id).map((u) => `${ad.get(u.calisma_alani)} (${u.rol})`).join(", ") || "—"}</td>
+                <td className="soluk kucuk">{tarih(k.olusturma)}</td>
+                <td>{k.id === profil.id ? <span className="rozet iyi">sen</span> : (
+                  <form action={yoneticilikAyarla}><input type="hidden" name="id" value={k.id} /><input type="hidden" name="deger" value={k.yonetici ? "0" : "1"} />
+                    <Gonder sinif={k.yonetici ? "dugme tehlike" : "dugme ikincil"}>{k.yonetici ? "Yetkiyi al" : "Yönetici yap"}</Gonder></form>)}</td>
+              </tr>))}</tbody>
+          </table>
+        </section>
+        <section className="kart">
+          <h2>Son olaylar</h2>
+          <table>
+            <thead><tr><th>Zaman</th><th>Kaynak</th><th>Olay</th><th>Alan</th><th>Kişi</th></tr></thead>
+            <tbody>{(olaylar || []).map((o, i) => (
+              <tr key={i}><td className="soluk kucuk">{tarih(o.zaman)}</td><td>{o.kaynak}</td><td>{o.tur}</td><td>{o.calisma_alani ? ad.get(o.calisma_alani) : "—"}</td><td className="kucuk">{o.kullanici ? kisi.get(o.kullanici) : "—"}</td></tr>))}</tbody>
+          </table>
+        </section>
+      </main>
+    </div>
+  );
+}
