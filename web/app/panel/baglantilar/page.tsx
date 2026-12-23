@@ -56,7 +56,7 @@ export default async function Baglantilar() {
                 {hs.map((h) => (
                   <tr key={h.id}>
                     <td>{h.kanal}</td><td>{h.dil.toUpperCase()}</td><td>{h.platform}</td>
-                    <td>{h.kullanici_adi || <span className="rozet uyari">Relay'de bağla</span>}</td>
+                    <td>{h.platform === "tiktok" && !h.kullanici_adi?.startsWith("@") ? <span className="soluk">henüz açılmadı</span> : h.kullanici_adi || <span className="rozet uyari">Relay'de bağla</span>}</td>
                     <td colSpan={3}>
                       <form action={hesapGuncelle} className="satir">
                         <input type="hidden" name="id" value={h.id} />

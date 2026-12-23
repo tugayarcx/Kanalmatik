@@ -1,9 +1,8 @@
 import "server-only";
 import { yoneticiIstemci } from "./supabase/admin";
 import { coz } from "./sifre";
+import { hesaplaraAyir } from "./hesap";
 import { istanbuldan, kanallar, paylasimlar, RelayHatasi } from "./relay";
-
-const PLATFORMLAR = ["instagram", "youtube", "tiktok"] as const;
 
 /** Bir Relay bağlantısının kanal/hesap ve paylaşımlarını veritabanına çeker. Yetki kontrolü çağıranda. */
 export async function baglantiyiSenkronizeEt(baglantiId: string) {
@@ -14,19 +13,7 @@ export async function baglantiyiSenkronizeEt(baglantiId: string) {
     const anahtar = coz(b.sifreli_anahtar);
     const [kl, pl] = await Promise.all([kanallar(anahtar), paylasimlar(anahtar, 14)]);
 
-    const hesapSatirlari = kl.flatMap((k) =>
-      k.languages.flatMap((l) =>
-        PLATFORMLAR.filter((p) => p !== "tiktok" || "tiktok" in l).map((p) => ({
-          calisma_alani: b.calisma_alani,
-          baglanti: b.id,
-          kaynak_id: `${k.name}|${l.lang}|${p}`,
-          kanal: k.name,
-          dil: l.lang,
-          platform: p,
-          kullanici_adi: (l as any)[p] ?? null,
-        })),
-      ),
-    );
+    const hesapSatirlari = hesaplaraAyir(kl).map((h) => ({ calisma_alani: b.calisma_alani, baglanti: b.id, ...h }));
     if (hesapSatirlari.length) {
       const { error: e1 } = await db.from("hesaplar").upsert(hesapSatirlari, { onConflict: "calisma_alani,kaynak_id" });
       if (e1) throw e1;

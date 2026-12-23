@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { acilmadi } from "./hesap";
 import { bugunIstanbul, gunEkle, pilHesapla, type PaylasimSatiri } from "./pil";
 
 export type HesapDurumu = {
@@ -19,5 +20,5 @@ export async function alanDurumu(db: SupabaseClient, calismaAlani: string) {
   for (const p of (pays || []) as PaylasimSatiri[]) (grup.get(p.hesap) || grup.set(p.hesap, []).get(p.hesap)!).push(p);
   const liste: HesapDurumu[] = (hesaplar || []).map((h: any) => ({ ...h, ...pilHesapla(grup.get(h.id) || []) }));
   const gunler = Array.from({ length: 14 }, (_, i) => gunEkle(bugun, i - 1));
-  return { alan: ca as { id: string; ad: string; hedef_gun: number } | null, hesaplar: liste, paylasimlar: (pays || []) as PaylasimSatiri[], gunler, bugun };
+  return { alan: ca as { id: string; ad: string; hedef_gun: number } | null, hesaplar: liste.filter((h) => !acilmadi(h)), bekleyen: liste.filter(acilmadi), paylasimlar: (pays || []) as PaylasimSatiri[], gunler, bugun };
 }

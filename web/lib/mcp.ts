@@ -49,6 +49,7 @@ export function mcpSunucusu(b: Baglam) {
           calisma_alani: d.alan?.ad, hedef_gun: d.alan?.hedef_gun, bugun: d.bugun,
           hesaplar: d.hesaplar.map((h) => ({ kanal: h.kanal, dil: h.dil, platform: h.platform, hesap: h.kullanici_adi, ad: h.gorunen_ad,
             hazir_gun: h.hazir, son_planli_gun: h.son, bos_gunler: h.bos, hatalar: h.hatalar.map((x) => ({ gun: x.yerel_gun, baslik: x.baslik, hata: x.hata })) })),
+          henuz_acilmamis_tiktoklar: d.bekleyen.map((h) => ({ kanal: h.kanal, dil: h.dil })),
         });
       });
 
