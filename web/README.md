@@ -17,8 +17,8 @@ Next.js 16 (Vercel) + Supabase (giriş, veritabanı, RLS). Paylaşım servisi ol
 1. **Supabase:** yeni proje aç. SQL Editor'de `supabase/migrations/0001_kanalmatik.sql` dosyasını çalıştır.
    Authentication › URL Configuration: Site URL = Vercel adresin, Redirect URLs'e `https://<adres>/auth/callback` ekle.
 2. **Vercel:** bu depoyu içe aktar, **Root Directory = `web`**. Ortam değişkenleri (`.env.example`):
-   `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`,
-   `KANALMATIK_SIFRE_ANAHTARI` (`openssl rand -base64 32`), `NEXT_PUBLIC_SITE_URL`, `CRON_SECRET` (`openssl rand -hex 24`).
+   Supabase değişkenleri Vercel'in Supabase eklentisiyle kendiliğinden gelir; elle eklenecekler:
+   `KANALMATIK_SIFRE_ANAHTARI` (`openssl rand -base64 32`), `CRON_SECRET` (`openssl rand -hex 24`).
 3. Siteye gir, kayıt ol (ilk hesap yönetici olur), çalışma alanı aç, Bağlantılar'dan Relay anahtarını gir.
 4. Claude sayfasından anahtar üret ve adresi Claude'a ekle:
    - claude.ai / masaüstü: Ayarlar › Connectors › Özel bağlayıcı: `https://<adres>/api/mcp/km_…`

@@ -1,7 +1,7 @@
 "use server";
 import { redirect } from "next/navigation";
-import { headers } from "next/headers";
 import { sunucuIstemci } from "@/lib/supabase/server";
+import { siteAdresi } from "@/lib/ayar";
 
 const guvenliYol = (y: FormDataEntryValue | null) => (typeof y === "string" && y.startsWith("/") && !y.startsWith("//") ? y : "/panel");
 
@@ -14,7 +14,7 @@ export async function girisYap(_: unknown, f: FormData) {
 
 export async function kayitOl(_: unknown, f: FormData) {
   const db = await sunucuIstemci();
-  const site = process.env.NEXT_PUBLIC_SITE_URL || `https://${(await headers()).get("host")}`;
+  const site = siteAdresi();
   const sifre = String(f.get("sifre"));
   if (sifre.length < 8) return { hata: "Şifre en az 8 karakter olmalı." };
   const { data, error } = await db.auth.signUp({
@@ -29,7 +29,7 @@ export async function kayitOl(_: unknown, f: FormData) {
 
 export async function sihirliLink(_: unknown, f: FormData) {
   const db = await sunucuIstemci();
-  const site = process.env.NEXT_PUBLIC_SITE_URL || `https://${(await headers()).get("host")}`;
+  const site = siteAdresi();
   const { error } = await db.auth.signInWithOtp({
     email: String(f.get("email")),
     options: { emailRedirectTo: `${site}/auth/callback?sonra=${encodeURIComponent(guvenliYol(f.get("sonra")))}` },

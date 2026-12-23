@@ -7,6 +7,7 @@ import { yoneticiIstemci } from "@/lib/supabase/admin";
 import { sifrele, yeniApiAnahtari } from "@/lib/sifre";
 import { kanallar, RelayHatasi } from "@/lib/relay";
 import { baglantiyiSenkronizeEt, olayYaz } from "@/lib/senk";
+import { siteAdresi } from "@/lib/ayar";
 
 type Sonuc = { hata?: string; bilgi?: string; anahtar?: string; link?: string } | undefined;
 
@@ -53,9 +54,15 @@ export async function relayBagla(_: Sonuc, f: FormData): Promise<Sonuc> {
   } catch (e) {
     return { hata: e instanceof RelayHatasi && e.durum === 401 ? "Relay bu anahtarı kabul etmedi." : "Relay'e ulaşılamadı: " + String((e as Error).message) };
   }
+  let sifreli: string;
+  try {
+    sifreli = sifrele(anahtar);
+  } catch {
+    return { hata: "Sitenin şifreleme anahtarı (KANALMATIK_SIFRE_ANAHTARI) ayarlı değil. Site yöneticisine haber verin." };
+  }
   const db = yoneticiIstemci();
   const { data, error } = await db.from("baglantilar")
-    .insert({ calisma_alani: alan.id, tur: "relay", ad, sifreli_anahtar: sifrele(anahtar), anahtar_son4: anahtar.slice(-4) })
+    .insert({ calisma_alani: alan.id, tur: "relay", ad, sifreli_anahtar: sifreli, anahtar_son4: anahtar.slice(-4) })
     .select("id").single();
   if (error) return { hata: error.message };
   await olayYaz({ calisma_alani: alan.id, kullanici: kullanici.id, tur: "baglanti_eklendi", detay: { ad } });
@@ -113,7 +120,7 @@ export async function davetEt(_: Sonuc, f: FormData): Promise<Sonuc> {
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { hata: "Geçerli bir e-posta yazın." };
   const { data, error } = await db.from("davetler").insert({ calisma_alani: alan.id, email, rol, davet_eden: kullanici.id }).select("kod").single();
   if (error) return { hata: error.message };
-  const site = process.env.NEXT_PUBLIC_SITE_URL || "";
+  const site = siteAdresi();
   revalidatePath("/panel/ekip");
   return { link: `${site}/davet/${data.kod}`, bilgi: `${email} için davet linki hazır. Linki kendisine gönderin; aynı e-postayla girince ekibe katılır.` };
 }
