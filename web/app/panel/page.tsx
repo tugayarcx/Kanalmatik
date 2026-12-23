@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Pano, panoOzeti } from "@/components/Pano";
+import { Bekleyenler, Pano, panoOzeti } from "@/components/Pano";
 import { alanliOturum } from "@/lib/oturum";
 import { alanDurumu } from "@/lib/durum";
 import { alaniTazele } from "@/lib/senk";
@@ -31,6 +31,7 @@ export default async function Hesaplar() {
       </header>
       {(bag || []).filter((b) => b.son_hata).map((b) => <p key={b.id} className="mesaj hata">{b.ad}: {b.son_hata}</p>)}
       <Pano hesaplar={d.hesaplar} hedef={hedef} />
+      <Bekleyenler hesaplar={d.bekleyen} />
     </>
   );
 }

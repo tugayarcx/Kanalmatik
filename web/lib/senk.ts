@@ -18,8 +18,6 @@ export async function baglantiyiSenkronizeEt(baglantiId: string) {
       const { error: e1 } = await db.from("hesaplar").upsert(hesapSatirlari, { onConflict: "calisma_alani,kaynak_id" });
       if (e1) throw e1;
     }
-    // Eski eşitlemelerin açtığı "elle atılır" TikTok satırlarını kaldır
-    await db.from("hesaplar").delete().eq("baglanti", b.id).eq("platform", "tiktok").eq("kullanici_adi", "elle atılır");
     const { data: hesaplar } = await db.from("hesaplar").select("id, kaynak_id").eq("baglanti", b.id);
     const hesapId = new Map((hesaplar || []).map((h) => [h.kaynak_id, h.id]));
 

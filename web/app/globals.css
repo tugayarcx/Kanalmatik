@@ -75,6 +75,14 @@ th{color:var(--soluk);font-weight:500;font-size:.82rem}
 .hesap h3,.hesap .kim span.kucuk{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block;line-height:1.35}
 .gunsayi{display:flex;align-items:baseline;gap:6px;margin-top:6px}
 .gunsayi b{font-size:2.6rem;font-weight:600;line-height:1;letter-spacing:-.04em}.gunsayi .kucuk{margin-left:auto}
+.bekleyen{margin-top:20px;border-top:1px solid var(--cizgi);padding-top:20px}
+.bekleyen summary{display:flex;align-items:center;gap:10px;font-size:1.05rem;list-style:none;border-radius:8px}
+.bekleyen summary::-webkit-details-marker{display:none}
+.bekleyen summary::before{content:"";width:7px;height:7px;margin:0 4px 0 2px;border:solid var(--soluk);border-width:0 2px 2px 0;transform:rotate(-45deg);transition:transform .2s}
+.bekleyen[open] summary::before{transform:rotate(45deg)}
+.bekleyen summary .soluk{font-weight:400;font-size:.92rem}
+.bekleyen ul{list-style:none;margin:16px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px 16px}
+.bekleyen li{display:flex;align-items:center;gap:12px}
 .hesap.kotu .gunsayi b{color:var(--kotu)}
 .ozet{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
 .ozet .kart b{font-size:2.2rem;font-weight:600;letter-spacing:-.03em;line-height:1.2;display:block}

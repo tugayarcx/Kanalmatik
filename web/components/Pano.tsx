@@ -44,3 +44,18 @@ export function Pano({ hesaplar, hedef }: { hesaplar: HesapDurumu[]; hedef: numb
     </section>
   ));
 }
+
+/** Henüz açılmamış TikTok hesapları: en altta, kapalı başlar. */
+export function Bekleyenler({ hesaplar }: { hesaplar: HesapDurumu[] }) {
+  if (!hesaplar.length) return null;
+  return (
+    <details className="bekleyen">
+      <summary>TikTok<span className="soluk">{hesaplar.length} hesap, henüz açılmadı</span></summary>
+      <ul>
+        {hesaplar.map((h) => (
+          <li key={h.id}><Platform ad={h.platform} /><span>{h.gorunen_ad || `${h.kanal} ${h.dil.toUpperCase()}`}</span></li>
+        ))}
+      </ul>
+    </details>
+  );
+}
