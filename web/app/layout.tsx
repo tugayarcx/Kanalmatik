@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   manifest: "/manifest.webmanifest",
   icons: { icon: "/icon-192.png", apple: "/icon-192.png" },
 };
-export const viewport: Viewport = { themeColor: "#eee7d9" };
+export const viewport: Viewport = { themeColor: "#f1ebdf" };
 
 export default function KokDuzen({ children }: { children: React.ReactNode }) {
   return (

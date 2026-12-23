@@ -10,6 +10,7 @@ export default async function Claude() {
   const site = siteAdresi();
   return (
     <>
+      <header className="baslik"><h1>Claude</h1></header>
       <section className="kart yigin">
         <h2>Claude'a bağla</h2>
         <p className="soluk">

@@ -17,8 +17,8 @@ export default async function Ekip() {
   const site = siteAdresi();
   return (
     <>
+      <header className="baslik"><h1>Ekip</h1></header>
       <section className="kart">
-        <h2>Ekip</h2>
         <table>
           <thead><tr><th>Kişi</th><th>Rol</th><th /></tr></thead>
           <tbody>

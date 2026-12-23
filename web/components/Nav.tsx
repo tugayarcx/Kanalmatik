@@ -3,16 +3,25 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const SAYFALAR = [
-  ["/panel", "Hesaplar"], ["/panel/takvim", "Takvim"], ["/panel/baglantilar", "Bağlantılar"],
-  ["/panel/ekip", "Ekip"], ["/panel/claude", "Claude"], ["/panel/ayarlar", "Ayarlar"],
+  ["/panel", "Hesaplar", "M3 4h6v6H3zM11 4h6v6h-6zM3 12h6v4H3zM11 12h6v4h-6z"],
+  ["/panel/takvim", "Takvim", "M3 5h14v12H3zM3 9h14M7 3v4M13 3v4"],
+  ["/panel/baglantilar", "Bağlantılar", "M8.5 11.5l3-3M9 6l1.8-1.8a3.5 3.5 0 0 1 5 5L14 11M11 14l-1.8 1.8a3.5 3.5 0 0 1-5-5L6 9"],
+  ["/panel/ekip", "Ekip", "M7.5 9.5a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM2 17c0-3 2.5-5 5.5-5s5.5 2 5.5 5M13 4a3 3 0 0 1 0 5.5M15 12.5c2 .7 3 2.3 3 4.5"],
+  ["/panel/claude", "Claude", "M3 4h14v10H9l-4 3v-3H3z"],
+  ["/panel/ayarlar", "Ayarlar", "M3 6h7M14 6h3M3 14h3M10 14h7M12 4v4M8 12v4"],
 ] as const;
+const YONETIM = ["/admin", "Yönetim", "M10 3l6 2.5v4c0 3.7-2.5 6.3-6 7.5-3.5-1.2-6-3.8-6-7.5v-4z"] as const;
 
 export function Nav({ admin }: { admin: boolean }) {
   const yol = usePathname();
   return (
     <nav className="nav" aria-label="Bölümler">
-      {SAYFALAR.map(([h, ad]) => <Link key={h} href={h} aria-current={yol === h ? "page" : undefined}>{ad}</Link>)}
-      {admin && <Link href="/admin" aria-current={yol === "/admin" ? "page" : undefined}>Yönetim</Link>}
+      {[...SAYFALAR, ...(admin ? [YONETIM] : [])].map(([h, ad, d]) => (
+        <Link key={h} href={h} aria-current={yol === h ? "page" : undefined}>
+          <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>
+          {ad}
+        </Link>
+      ))}
     </nav>
   );
 }
