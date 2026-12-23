@@ -1,10 +1,11 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { supabaseAcikAnahtar, supabaseAdres } from "@/lib/ayar";
 
 // Her istekte Supabase oturumunu tazeler; giriş yapmamış kullanıcıyı panelden girişe yollar.
 export async function proxy(istek: NextRequest) {
   let yanit = NextResponse.next({ request: istek });
-  const supabase = createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
+  const supabase = createServerClient(supabaseAdres(), supabaseAcikAnahtar(), {
     cookies: {
       getAll: () => istek.cookies.getAll(),
       setAll: (liste) => {

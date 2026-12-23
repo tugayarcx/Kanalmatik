@@ -1,6 +1,7 @@
 import { EylemFormu, Gonder } from "@/components/Form";
 import { alanliOturum } from "@/lib/oturum";
 import { davetEt, davetSil, uyeCikar, uyeRolu } from "../eylemler";
+import { siteAdresi } from "@/lib/ayar";
 
 const ROL: Record<string, string> = { sahip: "Sahip", yonetici: "Yönetici", uye: "Üye" };
 
@@ -13,7 +14,7 @@ export default async function Ekip() {
   const { data: davetler } = yonetebilir
     ? await db.from("davetler").select("id, email, rol, kod, kabul, olusturma").eq("calisma_alani", alan.id).is("kabul", null).order("olusturma", { ascending: false })
     : { data: [] };
-  const site = process.env.NEXT_PUBLIC_SITE_URL || "";
+  const site = siteAdresi();
   return (
     <>
       <section className="kart">

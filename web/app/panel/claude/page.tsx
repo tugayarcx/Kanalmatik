@@ -1,12 +1,13 @@
 import { EylemFormu, Gonder } from "@/components/Form";
 import { alanliOturum } from "@/lib/oturum";
 import { apiAnahtariIptal, apiAnahtariUret } from "../eylemler";
+import { siteAdresi } from "@/lib/ayar";
 
 export default async function Claude() {
   const { db, alan, yonetebilir, kullanici } = await alanliOturum();
   const { data: anahtarlar } = await db.from("api_anahtarlari").select("id, kullanici, ad, onek, yazabilir, son_kullanim, iptal, olusturma")
     .eq("calisma_alani", alan.id).is("iptal", null).order("olusturma", { ascending: false });
-  const site = process.env.NEXT_PUBLIC_SITE_URL || "https://<site>";
+  const site = siteAdresi();
   return (
     <>
       <section className="kart yigin">
