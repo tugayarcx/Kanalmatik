@@ -1,28 +1,56 @@
 import Link from "next/link";
+import { BuyukPil } from "@/components/BuyukPil";
 import { Logo } from "@/components/Logo";
 import { Pil } from "@/components/Pil";
+import { Platform } from "@/components/Platform";
+import { bugunIstanbul, gunEkle } from "@/lib/pil";
 
-export default function Giris() {
+export const revalidate = 1800; // pildeki günler bugünden başlar
+
+const ORNEK = [
+  ["instagram", "Türkçe", 7], ["youtube", "Türkçe", 7], ["instagram", "İngilizce", 5], ["youtube", "İngilizce", 6], ["instagram", "İspanyolca", 2],
+] as const;
+
+export default function Acilis() {
+  const bugun = bugunIstanbul();
+  const gunler = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(gunEkle(bugun, i) + "T12:00:00Z");
+    const ad = (weekday: "short" | "long") => d.toLocaleDateString("tr-TR", { weekday, timeZone: "UTC" });
+    return { kisa: ad("short"), uzun: ad("long"), no: d.getUTCDate() };
+  });
   return (
-    <div className="kap">
-      <header className="ustbar"><Logo /><span className="bosluk" /><Link className="dugme ikincil" href="/giris">Giriş yap</Link></header>
+    <div className="acilis">
+      <header><Logo /><Link className="dugme ikincil" href="/giris">Giriş yap</Link></header>
       <main>
-        <section className="kart yigin" style={{ padding: 28 }}>
-          <h1>Bütün kanallarının içerik pili tek ekranda</h1>
-          <p className="soluk" style={{ maxWidth: "60ch" }}>
-            Kanalmatik, Relay ile planladığın Instagram Reels ve YouTube Shorts paylaşımlarını hesap hesap izler: her hesapta kaç gün içerik hazır,
-            hangi gün boş, hangi paylaşım hata verdi. Ekibini davet et, Claude'u bağla; Claude durumu okur, istersen boşlukları kendisi doldurur.
-          </p>
-          <div className="satir"><Link className="dugme" href="/giris?kayit=1">Ücretsiz başla</Link><Link className="dugme ikincil" href="/giris">Hesabım var</Link></div>
+        <section className="on">
+          <h1>Kanalların kaç&nbsp;gün daha dolu?</h1>
+          <div>
+            <p>Kanalmatik, Instagram ve YouTube hesaplarında hazır bekleyen içeriğin kaç gün yettiğini gösterir.</p>
+            <Link className="dugme buyukce" href="/giris?kayit=1">Hesap aç</Link>
+          </div>
+          <BuyukPil gunler={gunler} />
         </section>
-        <section className="izgara">
-          {[["Hesapları bağla", "Relay anahtarını bir kez gir; bütün kanalların, dillerin ve Instagram/YouTube hesapların otomatik gelir.", 7],
-            ["Pili izle", "Her hesap için bugünden itibaren kesintisiz kaç gün planlı içerik var. 3 günün altında lamba yanar.", 3],
-            ["Claude'a bağla", "Kişisel bağlantı adresini Claude'a ekle. Claude hesapların durumunu okur, istersen planlar.", 5]].map(([b, a, g]) => (
-            <div key={b as string} className="kart yigin"><Pil gun={g as number} hedef={7} /><h3>{b}</h3><p className="soluk">{a}</p></div>
-          ))}
+
+        <section className="ikili">
+          <div><h2>Her hesabın kendi pili var</h2>
+            <p>Relay anahtarını bir kez gir, bütün hesapların gelsin. Üç güne inen hesap kırmızıya döner.</p></div>
+          <ul className="ornek" aria-label="Örnek hesap listesi">
+            {ORNEK.map(([p, ad, g]) => (
+              <li key={p + ad}><Platform ad={p} /><span>{ad}</span><Pil gun={g} hedef={7} /><b>{g} gün</b></li>
+            ))}
+          </ul>
+        </section>
+
+        <section className="ikili">
+          <div><h2>Claude'a sor, planlasın</h2>
+            <p>Hesaplarını Claude'a bağla. Durumu okur, izin verirsen boş günlere paylaşım planlar.</p></div>
+          <div className="sohbet" aria-label="Örnek konuşma">
+            <p className="ben">Bu hafta hangi hesap boşalıyor?</p>
+            <p>İspanyolca Instagram. İki günlük içerik kalmış, {gunler[2].uzun} boş.</p>
+          </div>
         </section>
       </main>
+      <footer><Logo /><Link href="/giris?kayit=1">Hesap aç</Link></footer>
     </div>
   );
 }

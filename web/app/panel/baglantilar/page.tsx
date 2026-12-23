@@ -10,6 +10,7 @@ export default async function Baglantilar() {
   ]);
   return (
     <>
+      <header className="baslik"><h1>Bağlantılar</h1></header>
       <section className="kart yigin">
         <h2>Hesapları bağla</h2>
         <p className="soluk">

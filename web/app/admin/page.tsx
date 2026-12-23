@@ -1,6 +1,5 @@
 import { redirect } from "next/navigation";
-import { Logo } from "@/components/Logo";
-import { Nav } from "@/components/Nav";
+import { Kabuk } from "@/components/Kabuk";
 import { Gonder } from "@/components/Form";
 import { oturum } from "@/lib/oturum";
 import { yoneticiIstemci } from "@/lib/supabase/admin";
@@ -25,10 +24,8 @@ export default async function Yonetim() {
   const kisi = new Map((kisiler || []).map((k) => [k.id, k.email]));
   const say = <T,>(l: T[] | null, f: (x: T) => boolean) => (l || []).filter(f).length;
   return (
-    <div className="kap">
-      <header className="ustbar"><Logo href="/panel" /><span className="bosluk" /><span className="soluk">Platform yönetimi</span></header>
-      <Nav admin />
-      <main>
+    <Kabuk admin>
+        <header className="baslik"><h1>Yönetim</h1></header>
         <section className="ozet">
           <div className="kart"><b>{kisiler?.length ?? 0}</b><span className="soluk">kullanıcı</span></div>
           <div className="kart"><b>{alanlar?.length ?? 0}</b><span className="soluk">çalışma alanı</span></div>
@@ -71,7 +68,6 @@ export default async function Yonetim() {
               <tr key={i}><td className="soluk kucuk">{tarih(o.zaman)}</td><td>{o.kaynak}</td><td>{o.tur}</td><td>{o.calisma_alani ? ad.get(o.calisma_alani) : "—"}</td><td className="kucuk">{o.kullanici ? kisi.get(o.kullanici) : "—"}</td></tr>))}</tbody>
           </table>
         </section>
-      </main>
-    </div>
+    </Kabuk>
   );
 }

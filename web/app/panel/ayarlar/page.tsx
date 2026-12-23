@@ -6,6 +6,7 @@ export default async function Ayarlar() {
   const { alan, yonetebilir, profil } = await alanliOturum();
   return (
     <>
+      <header className="baslik"><h1>Ayarlar</h1></header>
       <section className="kart yigin">
         <h2>Çalışma alanı</h2>
         {yonetebilir ? (

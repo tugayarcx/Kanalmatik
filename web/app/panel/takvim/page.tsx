@@ -10,9 +10,9 @@ export default async function Takvim() {
   await alaniTazele(alan.id, 10);
   const d = await alanDurumu(db, alan.id);
   return (
+    <>
+    <header className="baslik"><div><h1>Takvim</h1><p className="soluk">Saatler İstanbul saati. Yeşil yayında, sarı planlı, kırmızı hata.</p></div></header>
     <section className="kart takvim">
-      <h2>Takvim</h2>
-      <p className="soluk kucuk" style={{ marginBottom: 10 }}>Saatler İstanbul saati. Yeşil yayında, sarı planlı, kırmızı hata.</p>
       <table>
         <thead><tr><th>Hesap</th>{d.gunler.map((g) => (
           <th key={g} className={g === d.bugun ? "bugun" : ""}>{+g.slice(8)}<br /><span className="soluk">{GUN[new Date(g + "T12:00:00Z").getUTCDay()]}</span></th>))}</tr></thead>
@@ -36,5 +36,6 @@ export default async function Takvim() {
         </tbody>
       </table>
     </section>
+    </>
   );
 }
