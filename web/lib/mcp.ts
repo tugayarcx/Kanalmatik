@@ -30,8 +30,9 @@ async function relayAnahtari(b: Baglam, kanal: string) {
   const db = yoneticiIstemci();
   const { data: h } = await db.from("hesaplar").select("baglanti").eq("calisma_alani", b.calismaAlani).eq("kanal", kanal).not("baglanti", "is", null).limit(1).maybeSingle();
   if (!h?.baglanti) throw new Error(`"${kanal}" adlı kanal bu çalışma alanında yok. hesaplari_listele ile kanal adlarına bak.`);
-  const { data: bg } = await db.from("baglantilar").select("id, sifreli_anahtar").eq("id", h.baglanti).single();
-  return { anahtar: coz(bg!.sifreli_anahtar), baglantiId: bg!.id };
+  const { data: bg } = await db.from("baglantilar").select("id, sifreli_anahtar").eq("id", h.baglanti).eq("calisma_alani", b.calismaAlani).maybeSingle();
+  if (!bg) throw new Error("Bu kanalın Relay bağlantısı bulunamadı.");
+  return { anahtar: coz(bg.sifreli_anahtar), baglantiId: bg.id };
 }
 
 export function mcpSunucusu(b: Baglam) {

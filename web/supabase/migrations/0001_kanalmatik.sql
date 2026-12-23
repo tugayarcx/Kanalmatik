@@ -183,8 +183,9 @@ create policy ca_sil on public.calisma_alanlari for delete using (
   public.yonetici_mi() or exists(select 1 from uyeler where uyeler.calisma_alani = calisma_alanlari.id and kullanici = auth.uid() and rol = 'sahip'));
 
 create policy uye_oku on public.uyeler for select using (public.uye_mi(calisma_alani));
-create policy uye_guncelle on public.uyeler for update using (public.yonetebilir_mi(calisma_alani)) with check (rol <> 'sahip' or public.yonetici_mi());
-create policy uye_sil on public.uyeler for delete using (public.yonetebilir_mi(calisma_alani) or kullanici = auth.uid());
+create policy uye_guncelle on public.uyeler for update using (public.yonetici_mi() or (rol <> 'sahip' and public.yonetebilir_mi(calisma_alani)))
+  with check (public.yonetici_mi() or (rol <> 'sahip' and public.yonetebilir_mi(calisma_alani)));
+create policy uye_sil on public.uyeler for delete using (public.yonetici_mi() or (rol <> 'sahip' and (public.yonetebilir_mi(calisma_alani) or kullanici = auth.uid())));
 
 create policy davet_oku on public.davetler for select using (public.yonetebilir_mi(calisma_alani));
 create policy davet_ekle on public.davetler for insert with check (public.yonetebilir_mi(calisma_alani));
