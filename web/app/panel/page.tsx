@@ -1,13 +1,16 @@
 import Link from "next/link";
 import { Bekleyenler, Pano, panoOzeti } from "@/components/Pano";
+import { Tazeleniyor } from "@/components/Tazeleniyor";
 import { alanliOturum } from "@/lib/oturum";
 import { alanDurumu } from "@/lib/durum";
-import { alaniTazele } from "@/lib/senk";
+import { arkadaTazele } from "@/lib/senk";
 import { senkronizeEt } from "./eylemler";
+
+export const maxDuration = 60; // arka plandaki eşitleme için
 
 export default async function Hesaplar() {
   const { db, alan } = await alanliOturum();
-  await alaniTazele(alan.id, 10);
+  const tazeleniyor = await arkadaTazele(alan.id, 10);
   const d = await alanDurumu(db, alan.id);
   const hedef = d.alan?.hedef_gun ?? 7;
   const { data: bag } = await db.from("baglantilar").select("id, ad, son_senk, son_hata").eq("calisma_alani", alan.id);
@@ -25,6 +28,7 @@ export default async function Hesaplar() {
       <header className="baslik">
         <div><h1>Hesaplar</h1><p className="soluk">{panoOzeti(d.hesaplar, hedef)}</p></div>
         <form action={senkronizeEt} className="satir">
+          {tazeleniyor && <Tazeleniyor />}
           <span className="soluk kucuk">Son eşitleme {sonSenk ? new Date(sonSenk).toLocaleString("tr-TR", { timeZone: "Europe/Istanbul", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "yok"}</span>
           <button className="dugme ikincil" type="submit">Şimdi eşitle</button>
         </form>

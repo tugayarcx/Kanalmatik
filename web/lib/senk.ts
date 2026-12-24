@@ -1,4 +1,5 @@
 import "server-only";
+import { after } from "next/server";
 import { yoneticiIstemci } from "./supabase/admin";
 import { coz } from "./sifre";
 import { hesaplaraAyir } from "./hesap";
@@ -66,13 +67,27 @@ export async function baglantiyiSenkronizeEt(baglantiId: string) {
   }
 }
 
-/** Çalışma alanındaki bütün bağlantıları, son senkron eskiyse tazeler. */
-export async function alaniTazele(calismaAlani: string, enEskiDakika = 10) {
+async function eskiBaglantilar(calismaAlani: string, enEskiDakika: number) {
   const db = yoneticiIstemci();
   const { data } = await db.from("baglantilar").select("id, son_senk").eq("calisma_alani", calismaAlani);
   const sinir = Date.now() - enEskiDakika * 60_000;
-  const eski = (data || []).filter((b) => !b.son_senk || new Date(b.son_senk).getTime() < sinir);
-  await Promise.allSettled(eski.map((b) => baglantiyiSenkronizeEt(b.id)));
+  return (data || []).filter((b) => !b.son_senk || new Date(b.son_senk).getTime() < sinir).map((b) => b.id as string);
+}
+
+/** Çalışma alanındaki bütün bağlantıları, son senkron eskiyse tazeler ve bitmesini bekler. */
+export async function alaniTazele(calismaAlani: string, enEskiDakika = 10) {
+  await Promise.allSettled((await eskiBaglantilar(calismaAlani, enEskiDakika)).map(baglantiyiSenkronizeEt));
+}
+
+const sonDeneme = new Map<string, number>();
+
+/** Panel sayfaları için: Relay yavaşsa sayfa beklemesin diye eşitlemeyi yanıttan sonra yapar. Veri eskiyse true döner. */
+export async function arkadaTazele(calismaAlani: string, enEskiDakika = 10) {
+  const eski = await eskiBaglantilar(calismaAlani, enEskiDakika);
+  const baslat = eski.filter((id) => Date.now() - (sonDeneme.get(id) ?? 0) > 60_000);
+  for (const id of baslat) sonDeneme.set(id, Date.now());
+  if (baslat.length) after(() => Promise.allSettled(baslat.map(baglantiyiSenkronizeEt)));
+  return eski.length > 0;
 }
 
 export async function olayYaz(o: { calisma_alani?: string | null; kullanici?: string | null; kaynak?: string; tur: string; detay?: object }) {
