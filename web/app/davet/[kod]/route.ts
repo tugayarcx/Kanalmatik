@@ -7,6 +7,8 @@ export async function GET(istek: NextRequest, { params }: { params: Promise<{ ko
   const db = await sunucuIstemci();
   const { data } = await db.auth.getUser();
   const git = (yol: string) => NextResponse.redirect(new URL(yol, istek.nextUrl.origin));
+  const imza = istek.nextUrl.searchParams.get("i");
+  if (!data.user && imza) return git(`/katil/${encodeURIComponent(kod)}?i=${encodeURIComponent(imza)}`);
   if (!data.user) return git(`/giris?kayit=1&sonra=${encodeURIComponent("/davet/" + kod)}`);
   const { data: alan, error } = await db.rpc("daveti_kabul_et", { p_kod: kod });
   if (error || !alan) return git(`/davet-hata?m=${encodeURIComponent(error?.message || "Davet açılamadı")}`);

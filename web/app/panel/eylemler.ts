@@ -7,7 +7,7 @@ import { yoneticiIstemci } from "@/lib/supabase/admin";
 import { sifrele, yeniApiAnahtari } from "@/lib/sifre";
 import { kanallar, RelayHatasi } from "@/lib/relay";
 import { baglantiyiSenkronizeEt, olayYaz } from "@/lib/senk";
-import { siteAdresi } from "@/lib/ayar";
+import { davetLinki } from "@/lib/davet";
 
 type Sonuc = { hata?: string; bilgi?: string; anahtar?: string; link?: string } | undefined;
 
@@ -114,15 +114,15 @@ export async function hesapGuncelle(f: FormData) {
 }
 
 export async function davetEt(_: Sonuc, f: FormData): Promise<Sonuc> {
-  const { db, alan, kullanici } = await yetkili();
+  const { db, alan, kullanici, profil } = await yetkili();
   const email = String(f.get("email") || "").trim().toLowerCase();
   const rol = f.get("rol") === "yonetici" ? "yonetici" : "uye";
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { hata: "Geçerli bir e-posta yazın." };
   const { data, error } = await db.from("davetler").insert({ calisma_alani: alan.id, email, rol, davet_eden: kullanici.id }).select("kod").single();
   if (error) return { hata: error.message };
-  const site = siteAdresi();
   revalidatePath("/panel/ekip");
-  return { link: `${site}/davet/${data.kod}`, bilgi: `${email} için davet linki hazır. Linki kendisine gönderin; aynı e-postayla girince ekibe katılır.` };
+  const imzali = !!profil?.yonetici;
+  return { link: davetLinki(data.kod, imzali), bilgi: `${email} için davet linki hazır. Linki yalnız ona gönder. ${imzali ? "Açınca şifresini belirleyip ekibe katılır. 7 gün geçerli." : "Aynı e-postayla girince ekibe katılır."}` };
 }
 
 export async function davetSil(f: FormData) {
