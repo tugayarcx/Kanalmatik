@@ -1,5 +1,5 @@
 import "server-only";
-import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
+import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 
 function anahtar() {
   const k = Buffer.from(process.env.KANALMATIK_SIFRE_ANAHTARI || "", "base64");
@@ -29,4 +29,11 @@ export const ozet = (metin: string) => createHash("sha256").update(metin).digest
 export function yeniApiAnahtari() {
   const acik = "km_" + randomBytes(24).toString("hex");
   return { acik, onek: acik.slice(0, 9), ozet: ozet(acik) };
+}
+
+/** Platform yöneticisinin davet linkindeki imza: bu imza olmadan linkten doğrudan hesap açılamaz. */
+export const davetImzasi = (kod: string) => createHmac("sha256", anahtar()).update("davet:" + kod).digest("base64url").slice(0, 32);
+export function davetImzasiDogru(kod: string, imza: unknown) {
+  const a = Buffer.from(davetImzasi(kod)), b = Buffer.from(typeof imza === "string" ? imza : "");
+  return a.length === b.length && timingSafeEqual(a, b);
 }

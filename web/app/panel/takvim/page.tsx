@@ -1,17 +1,20 @@
+import { Tazeleniyor } from "@/components/Tazeleniyor";
 import { alanliOturum } from "@/lib/oturum";
 import { alanDurumu } from "@/lib/durum";
-import { alaniTazele } from "@/lib/senk";
+import { arkadaTazele } from "@/lib/senk";
 
 const GUN = ["Paz", "Pzt", "Sal", "Çar", "Per", "Cum", "Cmt"];
 const DURUM: Record<string, string> = { scheduled: "planlı", published: "yayında", failed: "hata", publishing: "yükleniyor" };
 
+export const maxDuration = 60; // arka plandaki eşitleme için
+
 export default async function Takvim() {
   const { db, alan } = await alanliOturum();
-  await alaniTazele(alan.id, 10);
+  const tazeleniyor = await arkadaTazele(alan.id, 10);
   const d = await alanDurumu(db, alan.id);
   return (
     <>
-    <header className="baslik"><div><h1>Takvim</h1><p className="soluk">Saatler İstanbul saati. Yeşil yayında, sarı planlı, kırmızı hata.</p></div></header>
+    <header className="baslik"><div><h1>Takvim</h1><p className="soluk">Saatler İstanbul saati. Yeşil yayında, sarı planlı, kırmızı hata.</p></div>{tazeleniyor && <Tazeleniyor />}</header>
     <section className="kart takvim">
       <table>
         <thead><tr><th>Hesap</th>{d.gunler.map((g) => (

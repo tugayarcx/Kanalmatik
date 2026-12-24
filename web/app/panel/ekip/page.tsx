@@ -1,12 +1,12 @@
 import { EylemFormu, Gonder } from "@/components/Form";
 import { alanliOturum } from "@/lib/oturum";
 import { davetEt, davetSil, uyeCikar, uyeRolu } from "../eylemler";
-import { siteAdresi } from "@/lib/ayar";
+import { davetLinki } from "@/lib/davet";
 
 const ROL: Record<string, string> = { sahip: "Sahip", yonetici: "Yönetici", uye: "Üye" };
 
 export default async function Ekip() {
-  const { db, alan, yonetebilir, kullanici } = await alanliOturum();
+  const { db, alan, yonetebilir, kullanici, profil } = await alanliOturum();
   const { data: uyeler } = await db.from("uyeler").select("kullanici, rol, olusturma").eq("calisma_alani", alan.id);
   const ids = (uyeler || []).map((u) => u.kullanici);
   const { data: profiller } = ids.length ? await db.from("profiller").select("id, email, ad").in("id", ids) : { data: [] };
@@ -14,7 +14,6 @@ export default async function Ekip() {
   const { data: davetler } = yonetebilir
     ? await db.from("davetler").select("id, email, rol, kod, kabul, olusturma").eq("calisma_alani", alan.id).is("kabul", null).order("olusturma", { ascending: false })
     : { data: [] };
-  const site = siteAdresi();
   return (
     <>
       <header className="baslik"><h1>Ekip</h1></header>
@@ -55,7 +54,7 @@ export default async function Ekip() {
             <table>
               <thead><tr><th>Bekleyen davet</th><th>Rol</th><th>Link</th><th /></tr></thead>
               <tbody>{(davetler || []).map((d) => (
-                <tr key={d.id}><td>{d.email}</td><td>{ROL[d.rol]}</td><td><span className="kod">{site}/davet/{d.kod}</span></td>
+                <tr key={d.id}><td>{d.email}</td><td>{ROL[d.rol]}</td><td><span className="kod">{davetLinki(d.kod, !!profil?.yonetici)}</span></td>
                   <td><form action={davetSil}><input type="hidden" name="id" value={d.id} /><Gonder sinif="dugme tehlike">Sil</Gonder></form></td></tr>))}
               </tbody>
             </table>

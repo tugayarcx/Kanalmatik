@@ -5,6 +5,11 @@ import { siteAdresi } from "@/lib/ayar";
 
 const guvenliYol = (y: FormDataEntryValue | null) => (typeof y === "string" && y.startsWith("/") && !y.startsWith("//") ? y : "/panel");
 
+const postaHatasi = (e: { code?: string; message: string }) =>
+  e.code === "email_address_not_authorized" ? "Kanalmatik şimdilik davetle açılıyor. Ekibinden davet linki iste."
+  : e.code === "over_email_send_rate_limit" ? "Şu an çok fazla e-posta gönderildi. Bir saat sonra yeniden dene."
+  : e.message;
+
 export async function girisYap(_: unknown, f: FormData) {
   const db = await sunucuIstemci();
   const { error } = await db.auth.signInWithPassword({ email: String(f.get("email")), password: String(f.get("sifre")) });
@@ -22,7 +27,7 @@ export async function kayitOl(_: unknown, f: FormData) {
     password: sifre,
     options: { data: { ad: String(f.get("ad") || "") }, emailRedirectTo: `${site}/auth/callback?sonra=${encodeURIComponent(guvenliYol(f.get("sonra")))}` },
   });
-  if (error) return { hata: error.message };
+  if (error) return { hata: postaHatasi(error) };
   if (!data.session) return { bilgi: "Onay e-postası gönderildi. Linke tıklayınca giriş yapmış olacaksınız." };
   redirect(guvenliYol(f.get("sonra")));
 }
@@ -34,7 +39,7 @@ export async function sihirliLink(_: unknown, f: FormData) {
     email: String(f.get("email")),
     options: { emailRedirectTo: `${site}/auth/callback?sonra=${encodeURIComponent(guvenliYol(f.get("sonra")))}` },
   });
-  if (error) return { hata: error.message };
+  if (error) return { hata: postaHatasi(error) };
   return { bilgi: "Giriş linki e-postanıza gönderildi." };
 }
 
