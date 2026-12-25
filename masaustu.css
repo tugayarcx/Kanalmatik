@@ -56,7 +56,7 @@
   .fener .son,.fener .son.az{grid-column:1/-1;grid-row:3;flex-direction:row;align-items:baseline;justify-content:space-between;font-size:2.6rem;font-weight:600;letter-spacing:-.04em;margin:18px 0 12px}
   .fener .son.az{color:var(--kotu)}
   .fener .son small{font-size:.95rem;letter-spacing:0;color:var(--kagit);margin-left:4px}
-  .fener .son .tarih{font-size:.85rem;font-weight:400;letter-spacing:0}
+  .fener .son .tarih{font-size:1.25rem;font-weight:600;letter-spacing:-.02em;color:var(--kagit)}
   .fener .pil-genis{grid-column:1/-1;grid-row:4;display:flex;gap:3px;height:20px;margin-right:6px;position:relative}
   .pil-genis::after{content:"";position:absolute;left:calc(100% + 3px);top:6px;width:3px;height:8px;border-radius:0 3px 3px 0;background:var(--bos)}
   .pil-genis i{flex:1;border-radius:3px;background:var(--bos)}
