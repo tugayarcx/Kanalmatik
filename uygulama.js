@@ -42,9 +42,13 @@ function pil(gun, hedef) { // yatay pil: 7 hücre; 3 ve altında kırmızı-turu
   const s = h("svg", { viewBox: "0 0 150 40", role: "img", "aria-label": `${gun} gün hazır, hedef ${hedef}` });
   s.append(h("rect", { ns: 1, x: 1.5, y: 4.5, width: 122, height: 31, rx: 8, fill: "var(--deniz)", stroke: "var(--cizgi)", "stroke-width": 2 }),
     h("rect", { ns: 1, x: 125, y: 13, width: 6, height: 14, rx: 2.5, fill: "var(--cizgi)" }));
-  for (let i = 0; i < hedef; i++) s.append(h("rect", { ns: 1, x: 7 + i * 16.2, y: 10, width: 13.4, height: 20, rx: 3.5, fill: i < Math.min(gun, hedef) ? renk : "transparent", stroke: i < Math.min(gun, hedef) ? "none" : "var(--cizgi)", "stroke-width": 1 }));
+  const adim = 113.4 / hedef;
+  for (let i = 0; i < hedef; i++) s.append(h("rect", { ns: 1, x: 7 + i * adim, y: 10, width: adim - 2.8, height: 20, rx: 3.5, fill: i < Math.min(gun, hedef) ? renk : "transparent", stroke: i < Math.min(gun, hedef) ? "none" : "var(--cizgi)", "stroke-width": 1 }));
   if (kritik) s.append(h("circle", { ns: 1, cx: 142, cy: 20, r: 7, fill: "var(--kotu)", opacity: .25, class: "lamba" }), h("circle", { ns: 1, cx: 142, cy: 20, r: 4, fill: "var(--kotu)", class: "lamba" }));
   return s;
+}
+function pilGenis(gun, hedef) { // geniş ekrandaki ince pil (masaustu.css)
+  return h("div", { class: "pil-genis", "aria-hidden": "true" }, Array.from({ length: hedef }, (_, i) => h("i", { class: i < gun ? "dolu" : "" })));
 }
 function fenerler() {
   const d = S.veri.durum, hedef = d.hedef;
@@ -73,7 +77,8 @@ function fenerler() {
       h("div", { class: "pp-kap" }, h("img", { class: "pp", src: `pp/${m}-${dil}.jpg`, alt: "", width: 44, height: 44 }), h("i", { class: "rozet-pl " + pl }, pl === "ig" ? "IG" : "YT")),
       h("div", { class: "kim" }, `${dil.toUpperCase()} ${pl === "ig" ? "Instagram" : "YouTube"}`),
       markaGoster ? h("div", { class: "marka-et" }, MARKA[m]) : null,
-      pil(x.hazir, hedef),
+      h("div", { class: "kanal-ad" }, x.ad.replace(/ (TR|EN|ES) (IG|YT)$/, "")),
+      pil(x.hazir, hedef), pilGenis(x.hazir, hedef),
       h("div", { class: "son" + (x.hazir <= 3 ? " az" : "") }, h("span", {}, x.hazir, h("small", {}, " gün")), h("span", { class: "tarih" }, x.son ? "son " + gunYaz(x.son) : "plan yok")),
       x.enCok ? h("a", { class: "encok", href: guvenliLink(x.enCok.u) || "#", target: "_blank", rel: "noopener", title: "En çok izlenen" }, "▶ ", x.enCok.ad, h("b", {}, " " + sayiKisa(x.enCok.n))) : h("div", { class: "encok bos" }, "izlenme: veri yok"),
       x.hata.length ? h("div", { class: "hata-et" }, x.hata.length + " hata") : null);
