@@ -9,6 +9,7 @@ export function Kabuk({ admin, onay, acik, uretim, menu = true, alt, children }:
     <div className="kabuk">
       <aside className="yan-menu">
         <Logo href={acik ? "/" : "/panel"} />
+        {admin && <a className="dugme ajans-ac" href="/panel/ajans">Ajans</a>}
         <Menu>
           {menu && <Nav admin={admin} onay={onay} acik={acik} uretim={uretim} />}
           {alt && <div className="yan-alt">{alt}</div>}
