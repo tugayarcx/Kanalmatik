@@ -8,11 +8,12 @@ import { istanbuldan, kanallar, paylasimlar, RelayHatasi } from "./relay";
 /** Bir Relay bağlantısının kanal/hesap ve paylaşımlarını veritabanına çeker. Yetki kontrolü çağıranda. */
 export async function baglantiyiSenkronizeEt(baglantiId: string) {
   const db = yoneticiIstemci();
-  const { data: b, error } = await db.from("baglantilar").select("id, calisma_alani, sifreli_anahtar").eq("id", baglantiId).single();
+  const { data: b, error } = await db.from("baglantilar").select("id, calisma_alani, sifreli_anahtar, kanallar, haric").eq("id", baglantiId).single();
   if (error || !b) throw new Error("Bağlantı bulunamadı");
   try {
     const anahtar = coz(b.sifreli_anahtar);
-    const [kl, pl] = await Promise.all([kanallar(anahtar), paylasimlar(anahtar, 14)]);
+    const [tumu, pl] = await Promise.all([kanallar(anahtar), paylasimlar(anahtar, 14)]);
+    const kl = tumu.filter((k) => (!b.kanallar || b.kanallar.includes(k.name)) && !b.haric.includes(k.name));
 
     const hesapSatirlari = hesaplaraAyir(kl).map((h) => ({ calisma_alani: b.calisma_alani, baglanti: b.id, ...h }));
     if (hesapSatirlari.length) {

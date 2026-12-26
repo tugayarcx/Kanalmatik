@@ -1,0 +1,69 @@
+import { z } from "zod";
+import { IS_SUTUNLARI, krediTopla, markaSema, onayBekleyen, type Is } from "@/lib/istek";
+import { ajanDogrula } from "@/lib/mcp";
+import { olayYaz } from "@/lib/senk";
+import { yoneticiIstemci } from "@/lib/supabase/admin";
+
+export const dynamic = "force-dynamic";
+
+const ACIK_IS = ["onaylandi", "yapiliyor", "hazir", "planlandi"];
+const cevapla = (g: object, status = 200) => Response.json(g, { status, headers: { "cache-control": "no-store" } });
+
+/** Üretim ajanı: bütün alanların ONAYLI marka bilgisi ve ONAYLI işleri. Onay bekleyenlerin içeriği bilerek verilmez. */
+export async function GET(istek: Request) {
+  if (!(await ajanDogrula(istek))) return cevapla({ hata: "Yetki yok" }, 401);
+  const db = yoneticiIstemci();
+  const [{ data: alanlar, error }, { data: isler, error: e2 }, bekleyen] = await Promise.all([
+    db.from("uretim").select("calisma_alani, marka, calisma_alanlari(ad)"),
+    db.from("isler").select(IS_SUTUNLARI).in("durum", ACIK_IS).order("onay_zamani"),
+    onayBekleyen(),
+  ]);
+  if (error || e2) return cevapla({ hata: "Veritabanı okunamadı" }, 500);
+  const ids = (isler || []).map((i) => i.id);
+  const { data: kredi } = ids.length ? await db.from("kredi_ozeti").select("is_id, calisma_alani, kredi").in("is_id", ids) : { data: [] };
+  const harcanan = krediTopla(kredi, "is_id");
+  return cevapla({
+    onay_bekleyen: bekleyen,
+    alanlar: (alanlar || []).map((a) => ({
+      id: a.calisma_alani, ad: (a.calisma_alanlari as unknown as { ad: string }).ad, marka: markaSema.parse(a.marka ?? {}),
+      isler: ((isler || []) as Is[]).filter((i) => i.calisma_alani === a.calisma_alani).map(({ yazan, calisma_alani, ...i }) => ({
+        ...i, kredi_harcanan: harcanan.get(i.id) ?? 0, kredi_kalan: (i.kredi_sinir ?? 0) - (harcanan.get(i.id) ?? 0) })),
+    })),
+  });
+}
+
+const govde = z.discriminatedUnion("islem", [
+  z.object({ islem: z.literal("is"), id: z.uuid(), durum: z.enum(["yapiliyor", "hazir", "planlandi", "yayinda"]).optional(),
+    onizleme: z.string().startsWith("https://").max(500).optional(), cevap: z.string().max(1000).optional() }),
+  z.object({ islem: z.literal("kredi"), is: z.uuid().optional(), alan: z.uuid().optional(), kredi: z.number().min(-10000).max(10000),
+    saglayici: z.string().min(1).max(40), aciklama: z.string().max(300).optional() }).refine((x) => x.is || x.alan, "is ya da alan gerekli"),
+]);
+
+/** İşin durumunu günceller ya da harcanan krediyi yazar. Onaysız işe dokunamaz. */
+export async function POST(istek: Request) {
+  const ajan = await ajanDogrula(istek);
+  if (!ajan) return cevapla({ hata: "Yetki yok" }, 401);
+  const p = govde.safeParse(await istek.json().catch(() => null));
+  if (!p.success) return cevapla({ hata: "Geçersiz istek", ayrinti: z.prettifyError(p.error) }, 400);
+  const db = yoneticiIstemci(), g = p.data;
+  if (g.islem === "is") {
+    const { islem, id, ...alanlar } = g;
+    const { data, error } = await db.from("isler").update({ ...alanlar, guncelleme: new Date().toISOString() }).eq("id", id).in("durum", ACIK_IS).select("calisma_alani, durum").maybeSingle();
+    if (error) return cevapla({ hata: error.message }, 500);
+    if (!data) return cevapla({ hata: "Onaylı ve açık böyle bir iş yok" }, 404);
+    await olayYaz({ calisma_alani: data.calisma_alani, kaynak: "claude", tur: "is_guncellendi", detay: { id, durum: data.durum } });
+    return cevapla({ tamam: true, durum: data.durum });
+  }
+  let alan = g.alan, sinir: number | null = null;
+  if (g.is) {
+    const { data } = await db.from("isler").select("calisma_alani, kredi_sinir, onay_zamani").eq("id", g.is).maybeSingle();
+    if (!data?.onay_zamani) return cevapla({ hata: "Onaylı böyle bir iş yok" }, 404);
+    alan = data.calisma_alani; sinir = data.kredi_sinir;
+  }
+  const { error } = await db.from("kredi_hareketleri").insert({ calisma_alani: alan, is_id: g.is ?? null, kredi: g.kredi, saglayici: g.saglayici, aciklama: g.aciklama });
+  if (error) return cevapla({ hata: error.message }, 500);
+  if (sinir == null) return cevapla({ tamam: true });
+  const { data } = await db.from("kredi_ozeti").select("is_id, calisma_alani, kredi").eq("is_id", g.is!);
+  const kalan = sinir - (krediTopla(data, "is_id").get(g.is!) ?? 0);
+  return cevapla({ tamam: true, kredi_kalan: kalan, sinir_asildi: kalan < 0 });
+}

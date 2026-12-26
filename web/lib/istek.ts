@@ -1,0 +1,44 @@
+import "server-only";
+import { z } from "zod";
+import { yoneticiIstemci } from "./supabase/admin";
+
+/** Alanın marka bilgisi: onaylanan hali her videoda ajana verilir. */
+export const MARKA_ALANLARI = [
+  ["tanim", "Marka nedir, kime sesleniyor?", "ör. Tarihi haritada gezdiren uygulama. 18-35 yaş, meraklı ama akademik değil."],
+  ["prompt", "Her videoda geçerli ana prompt", "Her videonun uyması gereken yönerge."],
+  ["bicim", "Süre, dil ve platform", "ör. 22-23 saniye, Türkçe ve İngilizce, Instagram Reels ve YouTube Shorts."],
+  ["gorsel", "Görünüm ve tarz", "Renkler, yazı tipi, örnek video linkleri."],
+  ["ses", "Anlatım ve ses", "ör. Sıcak, hikâye anlatır gibi. Kadın sesi."],
+  ["kurallar", "Kurallar ve yasaklar", "Ne kesinlikle olmasın, hangi iddia kontrol edilsin?"],
+] as const;
+const alan = z.string().max(4000).catch("").default("");
+export const markaSema = z.object({ tanim: alan, prompt: alan, bicim: alan, gorsel: alan, ses: alan, kurallar: alan });
+export type MarkaBilgisi = z.infer<typeof markaSema>;
+
+export const DILLER = { tr: "Türkçe", en: "İngilizce", es: "İspanyolca" } as const;
+export const IS_DURUMU: Record<string, [renk: string, ad: string]> = {
+  bekliyor: ["uyari", "onay bekliyor"], onaylandi: ["iyi", "onaylandı, sırada"], yapiliyor: ["iyi", "yapılıyor"], hazir: ["iyi", "hazır"],
+  planlandi: ["iyi", "planlandı"], yayinda: ["iyi", "yayında"], reddedildi: ["kotu", "reddedildi"],
+};
+export type Is = {
+  id: string; calisma_alani: string; baslik: string; prompt: string; diller: string[]; istenen_gun: string | null; durum: string; kredi_sinir: number | null;
+  onizleme: string | null; cevap: string | null; yazan: string | null; olusturma: string;
+};
+export const IS_SUTUNLARI = "id, calisma_alani, baslik, prompt, diller, istenen_gun, durum, kredi_sinir, onizleme, cevap, yazan, olusturma";
+
+/** Verilen satırların kredi toplamı, seçilen anahtara göre. */
+export const krediTopla = (l: { is_id: string | null; calisma_alani: string; kredi: number | string }[] | null, neye: "is_id" | "calisma_alani") => {
+  const t = new Map<string, number>();
+  for (const x of l || []) if (x[neye]) t.set(x[neye]!, (t.get(x[neye]!) ?? 0) + Number(x.kredi));
+  return t;
+};
+
+/** Onay bekleyen istek + marka değişikliği sayısı. Yalnız platform yöneticisine gösterilir. */
+export async function onayBekleyen() {
+  const db = yoneticiIstemci();
+  const [a, b] = await Promise.all([
+    db.from("isler").select("id", { count: "exact", head: true }).eq("durum", "bekliyor"),
+    db.from("uretim").select("calisma_alani", { count: "exact", head: true }).not("marka_taslak", "is", null),
+  ]);
+  return (a.count ?? 0) + (b.count ?? 0);
+}

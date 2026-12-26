@@ -14,13 +14,26 @@ export type Baglam = { anahtarId: string; calismaAlani: string; kullanici: strin
 export async function anahtarDogrula(acik: string | undefined | null): Promise<Baglam | null> {
   if (!acik || !/^km_[0-9a-f]{48}$/.test(acik)) return null;
   const db = yoneticiIstemci();
-  const { data } = await db.from("api_anahtarlari").select("id, calisma_alani, kullanici, yazabilir").eq("ozet", ozet(acik)).is("iptal", null).maybeSingle();
+  const { data } = await db.from("api_anahtarlari").select("id, calisma_alani, kullanici, yazabilir").eq("ozet", ozet(acik)).is("iptal", null).eq("ajan", false).maybeSingle();
   if (!data) return null;
   // Anahtar sahibi hâlâ çalışma alanında mı?
   const { data: uye } = await db.from("uyeler").select("rol").eq("calisma_alani", data.calisma_alani).eq("kullanici", data.kullanici).maybeSingle();
   if (!uye) return null;
   db.from("api_anahtarlari").update({ son_kullanim: new Date().toISOString() }).eq("id", data.id).then(() => {});
   return { anahtarId: data.id, calismaAlani: data.calisma_alani, kullanici: data.kullanici, yazabilir: data.yazabilir && uye.rol !== "uye" };
+}
+
+/** Üretim ajanının anahtarı: bütün alanları okur. Sahibi hâlâ platform yöneticisi olmalı. */
+export async function ajanDogrula(istek: Request) {
+  const acik = istek.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ?? "";
+  if (!/^km_[0-9a-f]{48}$/.test(acik)) return null;
+  const db = yoneticiIstemci();
+  const { data } = await db.from("api_anahtarlari").select("id, kullanici").eq("ozet", ozet(acik)).is("iptal", null).eq("ajan", true).maybeSingle();
+  if (!data) return null;
+  const { data: p } = await db.from("profiller").select("yonetici").eq("id", data.kullanici).maybeSingle();
+  if (!p?.yonetici) return null;
+  await db.from("api_anahtarlari").update({ son_kullanim: new Date().toISOString() }).eq("id", data.id);
+  return data as { id: string; kullanici: string };
 }
 
 const metin = (x: unknown) => ({ content: [{ type: "text" as const, text: typeof x === "string" ? x : JSON.stringify(x, null, 1) }] });

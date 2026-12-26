@@ -1,0 +1,89 @@
+"use server";
+import { revalidatePath } from "next/cache";
+import { DILLER, markaSema } from "@/lib/istek";
+import { alanliOturum, oturum } from "@/lib/oturum";
+import { olayYaz } from "@/lib/senk";
+import { yoneticiIstemci } from "@/lib/supabase/admin";
+
+type Sonuc = { hata?: string; bilgi?: string } | undefined;
+const EN_COK_BEKLEYEN = 20;
+
+const sinirOku = (f: FormData) => { const n = Number(f.get("sinir")); return Number.isInteger(n) && n >= 0 && n <= 1000 ? n : null; };
+const onay = (kullanici: string, kredi_sinir: number) => ({ durum: "onaylandi", kredi_sinir, onaylayan: kullanici, onay_zamani: new Date().toISOString(), guncelleme: new Date().toISOString() });
+const tazele = () => { revalidatePath("/panel", "layout"); revalidatePath("/admin"); };
+
+/** Krediyi harcatan kararlar: yalnız platform yöneticisi. */
+async function onayci() {
+  const o = await oturum();
+  if (!o.profil?.yonetici) throw new Error("Bunu yalnız platform yöneticisi yapabilir.");
+  return o;
+}
+
+export async function istekEkle(_: Sonuc, f: FormData): Promise<Sonuc> {
+  const { db, alan, kullanici, profil } = await alanliOturum();
+  const baslik = String(f.get("baslik") || "").trim().slice(0, 120), prompt = String(f.get("prompt") || "").trim().slice(0, 6000);
+  const diller = f.getAll("dil").map(String).filter((d) => d in DILLER), gun = String(f.get("gun") || "");
+  if (!baslik || !prompt) return { hata: "Videonun adını ve promptu yaz." };
+  if (!diller.length) return { hata: "En az bir dil seç." };
+  const sinir = profil?.yonetici ? sinirOku(f) : null;
+  if (profil?.yonetici && sinir == null) return { hata: "Kredi sınırı 0 ile 1000 arasında olmalı." };
+  const { count } = await db.from("isler").select("id", { count: "exact", head: true }).eq("calisma_alani", alan.id).eq("durum", "bekliyor");
+  if ((count ?? 0) >= EN_COK_BEKLEYEN) return { hata: `Onay bekleyen ${EN_COK_BEKLEYEN} istek var. Önce onların sonuçlanması gerekiyor.` };
+  const { data, error } = await db.from("isler")
+    .insert({ calisma_alani: alan.id, baslik, prompt, diller, istenen_gun: /^\d{4}-\d{2}-\d{2}$/.test(gun) ? gun : null, yazan: kullanici.id }).select("id").single();
+  if (error) return { hata: error.message };
+  if (sinir != null) {
+    const { error: e } = await yoneticiIstemci().from("isler").update(onay(kullanici.id, sinir)).eq("id", data.id);
+    if (e) return { hata: "İstek kaydedildi ama onaylanamadı. Aşağıdan onayla." };
+  }
+  await olayYaz({ calisma_alani: alan.id, kullanici: kullanici.id, tur: "video_istendi", detay: { baslik, onayli: sinir != null } });
+  tazele();
+  return { bilgi: sinir != null ? "Üretim sırasına eklendi." : "Onaya gönderildi." };
+}
+
+async function sonuclandir(f: FormData, alanlar: object, tur: string) {
+  const { kullanici } = await onayci(), id = String(f.get("id"));
+  const { data, error } = await yoneticiIstemci().from("isler").update(alanlar).eq("id", id).eq("durum", "bekliyor").select("calisma_alani, baslik").maybeSingle();
+  if (error) throw new Error(error.message);
+  if (data) await olayYaz({ calisma_alani: data.calisma_alani, kullanici: kullanici.id, tur, detay: { baslik: data.baslik } });
+  tazele();
+}
+
+export async function istekOnayla(f: FormData) {
+  const { kullanici } = await onayci(), sinir = sinirOku(f);
+  if (sinir == null) throw new Error("Kredi sınırı 0 ile 1000 arasında olmalı.");
+  await sonuclandir(f, onay(kullanici.id, sinir), "istek_onaylandi");
+}
+
+export async function istekReddet(f: FormData) {
+  await sonuclandir(f, { durum: "reddedildi", guncelleme: new Date().toISOString() }, "istek_reddedildi");
+}
+
+export async function istekSil(f: FormData) {
+  const { db, alan } = await alanliOturum();
+  await db.from("isler").delete().eq("id", String(f.get("id"))).eq("calisma_alani", alan.id);
+  tazele();
+}
+
+export async function markaKaydet(_: Sonuc, f: FormData): Promise<Sonuc> {
+  const { alan, kullanici, profil, yonetebilir } = await alanliOturum();
+  if (!yonetebilir) return { hata: "Marka bilgisini yalnız alanın yöneticileri değiştirebilir." };
+  const m = markaSema.parse(Object.fromEntries(f));
+  const { error } = await yoneticiIstemci().from("uretim").update(profil?.yonetici ? { marka: m, marka_taslak: null } : { marka_taslak: m }).eq("calisma_alani", alan.id);
+  if (error) return { hata: error.message };
+  await olayYaz({ calisma_alani: alan.id, kullanici: kullanici.id, tur: "marka_bilgisi", detay: { onayli: !!profil?.yonetici } });
+  tazele();
+  return { bilgi: profil?.yonetici ? "Kaydedildi." : "Onaya gönderildi." };
+}
+
+/** Onaylanan metin, yöneticinin ekranda gördüğü metin olmalı: arada değiştiyse işlem yapılmaz. */
+export async function markaSonuclandir(f: FormData) {
+  const { kullanici } = await onayci(), alan = String(f.get("alan")), db = yoneticiIstemci();
+  const { data } = await db.from("uretim").select("marka_taslak").eq("calisma_alani", alan).maybeSingle();
+  if (!data?.marka_taslak || JSON.stringify(markaSema.parse(data.marka_taslak)) !== f.get("gorulen")) throw new Error("Metin bu arada değişti. Sayfayı yenileyip yeniden bak.");
+  const kabul = f.get("kabul") === "1";
+  const { error } = await db.from("uretim").update({ ...(kabul ? { marka: data.marka_taslak } : {}), marka_taslak: null }).eq("calisma_alani", alan);
+  if (error) throw new Error(error.message);
+  await olayYaz({ calisma_alani: alan, kullanici: kullanici.id, tur: kabul ? "marka_onaylandi" : "marka_reddedildi" });
+  tazele();
+}
