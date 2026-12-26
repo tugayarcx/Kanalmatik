@@ -2,6 +2,7 @@ import "server-only";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { sunucuIstemci } from "./supabase/server";
+import { uretimDurumu } from "./uretim";
 
 export type Rol = "sahip" | "yonetici" | "uye";
 
@@ -24,4 +25,12 @@ export async function alanliOturum() {
   const o = await oturum();
   if (!o.alan) redirect("/panel/baslangic");
   return { ...o, alan: o.alan, yonetebilir: o.alan.rol !== "uye" || !!o.profil?.yonetici };
+}
+
+/** Üretim sayfaları için: bu alanda üretim ajanı yoksa hesaplara yollar. */
+export async function uretimOturumu() {
+  const o = await alanliOturum();
+  const d = await uretimDurumu(o.alan.id);
+  if (!d) redirect("/panel");
+  return { ...o, d };
 }

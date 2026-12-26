@@ -9,5 +9,5 @@ export const maxDuration = 60; // arka plandaki eşitleme için
 export default async function AcikTakvim() {
   const d = await acikDurum();
   if (!d) redirect("/");
-  return <AcikKabuk baslik="Takvim" aciklama={TAKVIM_ACIKLAMA} tazeleniyor={d.tazeleniyor}><Takvim d={d} /></AcikKabuk>;
+  return <AcikKabuk uretim={d.uretim} baslik="Takvim" aciklama={TAKVIM_ACIKLAMA} tazeleniyor={d.tazeleniyor}><Takvim d={d} /></AcikKabuk>;
 }
