@@ -20,17 +20,19 @@ export async function oturum() {
   return { db, kullanici: data.user, profil: profil as { id: string; email: string; ad: string | null; yonetici: boolean } | null, alanlar, alan };
 }
 
-/** Panel sayfaları için: çalışma alanı yoksa kurulum sayfasına yollar. */
-export async function alanliOturum() {
+/** Panel sayfaları için: çalışma alanı yoksa kurulum sayfasına yollar. `istenen` verilirse seçili alan yerine üyesi olunan o alan kullanılır. */
+export async function alanliOturum(istenen?: string | null) {
   const o = await oturum();
-  if (!o.alan) redirect("/panel/baslangic");
-  return { ...o, alan: o.alan, yonetebilir: o.alan.rol !== "uye" || !!o.profil?.yonetici };
+  const alan = istenen ? o.alanlar.find((a) => a.id === istenen) : o.alan;
+  if (istenen && !alan) throw new Error("Bu alanın üyesi değilsin.");
+  if (!alan) redirect("/panel/baslangic");
+  return { ...o, alan, yonetebilir: alan.rol !== "uye" || !!o.profil?.yonetici };
 }
 
 /** Üretim sayfaları için: bu alanda üretim ajanı yoksa hesaplara yollar. */
-export async function uretimOturumu() {
-  const o = await alanliOturum();
+export async function uretimOturumu(istenen?: string | null) {
+  const o = await alanliOturum(istenen);
   const d = await uretimDurumu(o.alan.id);
-  if (!d) redirect("/panel");
+  if (!d) redirect("/panel/hesaplar");
   return { ...o, d };
 }

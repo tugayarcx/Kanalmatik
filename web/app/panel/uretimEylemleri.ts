@@ -6,8 +6,8 @@ import { ayarSema, type Secim } from "@/lib/uretim";
 
 type Sonuc = { hata?: string; bilgi?: string } | undefined;
 
-async function yetkili() {
-  const o = await uretimOturumu();
+async function yetkili(alan?: string | null) {
+  const o = await uretimOturumu(alan);
   if (!o.profil?.yonetici) throw new Error("Üretimi yalnız platform yöneticisi değiştirebilir."); // kredi harcatır
   return o;
 }
@@ -53,12 +53,12 @@ export async function ajanAyarla(_: Sonuc, f: FormData): Promise<Sonuc> {
 }
 
 export async function revizeIste(_: Sonuc, f: FormData): Promise<Sonuc> {
-  const o = await yetkili(), video = String(f.get("video")), metin = String(f.get("metin") || "").trim().slice(0, 600);
+  const o = await yetkili(f.get("alan") as string | null), video = String(f.get("video")), metin = String(f.get("metin") || "").trim().slice(0, 600);
   if (!metin) return { hata: "Ne değişeceğini yaz." };
   if (!o.d.videolar.some((v) => v.id === video)) return { hata: "Video bulunamadı." };
   const { error } = await o.db.from("revizeler").insert({ calisma_alani: o.alan.id, video, metin, yazan: o.kullanici.id });
   if (error) return { hata: error.message };
   await olayYaz({ calisma_alani: o.alan.id, kullanici: o.kullanici.id, tur: "revize_istendi", detay: { video } });
-  revalidatePath("/panel/uretim", "layout");
+  revalidatePath("/panel", "layout");
   return { bilgi: `Gönderildi. Ajan bir sonraki turunda uygular (${o.d.ayar.tur_sabah}${o.d.ayar.aksam_turu ? ` ya da ${o.d.ayar.tur_aksam}` : ""}).` };
 }

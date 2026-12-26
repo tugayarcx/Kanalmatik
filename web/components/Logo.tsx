@@ -2,10 +2,9 @@ import Link from "next/link";
 export function Logo({ href = "/" }: { href?: string }) {
   return (
     <Link href={href} className="logo">
-      <svg aria-hidden="true" width="30" height="18" viewBox="0 0 30 18">
-        <rect x="1" y="1" width="24" height="16" rx="5" fill="none" stroke="currentColor" strokeWidth="2" />
-        <rect x="27" y="6" width="3" height="6" rx="1.5" fill="currentColor" />
-        <rect x="5" y="5" width="4" height="8" rx="1.5" fill="var(--somon-koyu)" /><rect x="11" y="5" width="4" height="8" rx="1.5" fill="var(--somon-koyu)" />
+      <svg aria-hidden="true" width="32" height="20" viewBox="0 0 32 20">
+        <rect width="28" height="20" rx="6" fill="currentColor" /><rect x="29.5" y="6.5" width="2.5" height="7" rx="1.25" fill="currentColor" />
+        <rect x="4" y="4" width="5.5" height="12" rx="2" fill="var(--vurgu)" /><rect x="11.2" y="4" width="5.5" height="12" rx="2" fill="var(--vurgu)" />
       </svg>
       Kanalmatik
     </Link>

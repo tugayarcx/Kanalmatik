@@ -7,6 +7,8 @@ import { yoneticiIstemci } from "@/lib/supabase/admin";
 export const dynamic = "force-dynamic";
 
 const ACIK_IS = ["onaylandi", "yapiliyor", "hazir", "planlandi"];
+/** Yeni önizleme gelince eski yayın onayı ve düzeltme isteği geçersizdir: video yeniden izlenir. */
+const YENI_ONIZLEME = { yayin_onayi: null, duzeltme: null };
 const cevapla = (g: object, status = 200) => Response.json(g, { status, headers: { "cache-control": "no-store" } });
 
 /** Üretim ajanı: bütün alanların ONAYLI marka bilgisi ve ONAYLI işleri. Onay bekleyenlerin içeriği bilerek verilmez. */
@@ -48,7 +50,7 @@ export async function POST(istek: Request) {
   const db = yoneticiIstemci(), g = p.data;
   if (g.islem === "is") {
     const { islem, id, ...alanlar } = g;
-    const { data, error } = await db.from("isler").update({ ...alanlar, guncelleme: new Date().toISOString() }).eq("id", id).in("durum", ACIK_IS).select("calisma_alani, durum").maybeSingle();
+    const { data, error } = await db.from("isler").update({ ...alanlar, ...(g.durum === "hazir" || g.onizleme ? YENI_ONIZLEME : {}), guncelleme: new Date().toISOString() }).eq("id", id).in("durum", ACIK_IS).select("calisma_alani, durum").maybeSingle();
     if (error) return cevapla({ hata: error.message }, 500);
     if (!data) return cevapla({ hata: "Onaylı ve açık böyle bir iş yok" }, 404);
     await olayYaz({ calisma_alani: data.calisma_alani, kaynak: "claude", tur: "is_guncellendi", detay: { id, durum: data.durum } });
