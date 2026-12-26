@@ -20,6 +20,9 @@ const DIGER = [
 ] as const;
 const YONETIM = ["/admin", "Yönetim", "M10 3l6 2.5v4c0 3.7-2.5 6.3-6 7.5-3.5-1.2-6-3.8-6-7.5v-4z"] as const;
 
+/** Kendi başına bir sayfa: panel iskeletinin dışında açılır. */
+const AJANS = ["/panel/ajans", "Ajans", "M10 2.5l6.5 3.7v7.6L10 17.5l-6.5-3.7V6.2zM3.5 6.2L10 10l6.5-3.8M10 10v7.5"] as const;
+
 const URETIM = ["/panel/uretim", "/panel/konular", "/panel/ajan"];
 /** Girişsiz görünen sayfalar ve oradaki adresleri. */
 const ACIK: Record<string, string> = { "/panel/hesaplar": "/", "/panel/takvim": "/takvim", "/panel/uretim": "/uretim", "/panel/konular": "/konular" };
@@ -37,6 +40,7 @@ export function Nav({ admin, acik, uretim, onay = 0 }: { admin?: boolean; onay?:
   return (
     <nav className="nav" aria-label="Bölümler">
       {goster(ANA).map(link)}
+      {admin && <a href={AJANS[0]}><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={AJANS[2]} /></svg>{AJANS[1]}</a>}
       {admin && link(YONETIM)}
       <details key={yol} open={DIGER.some(([h]) => h === yol)}><summary>Diğer</summary>{goster(DIGER).map(link)}</details>
     </nav>

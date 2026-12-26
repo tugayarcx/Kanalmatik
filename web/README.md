@@ -16,6 +16,7 @@ Next.js 16 (Vercel) + Supabase (giriş, veritabanı, RLS). Paylaşım servisi ol
 - **Üretim:** `uretim` satırı olan alanda Üretim, Konular ve Ajan sayfaları açılır. Ajan durumunu `veri.json` olarak yayınlar, seçimleri ve bekleyen revizeleri `/api/uretim/<alan>` adresinden okur (`0003_uretim.sql`).
 - **İstekler ve Marka:** her alan kendi promptlarını yazar; platform yöneticisi kredi sınırıyla onaylamadan ajana verilmez. Ajan `/api/ajan` adresinden (Yönetim'de üretilen anahtarla) onaylı işleri okur, durumu ve harcanan krediyi yazar (`0004_istekler.sql`).
   Aynı adrese `{"islem":"istek","alan":"<alan kimliği>","baslik":"…","prompt":"…","diller":["tr"],"istenen_gun":"YYYY-MM-DD"}` gönderilirse istek **onay bekliyor** olarak eklenir. Anahtar hiçbir isteği onaylayamaz.
+- **Ajans (/panel/ajans):** ajansın izometrik canlı ekranı, yalnız platform yöneticisine. Kodda yalnız çizim vardır (`public/ajans/`); içerik, durum, notlar ve onay bekleyen videolar veritabanından ve herkese kapalı depodan gelir (`0007_ajans.sql`). Ajan `/api/ajans` adresinden notları okur, ekranı günceller ve cevap yazar; not ya da onay ekleyemez.
 - **Eşitleme:** panel açılınca 10 dakikadan eski veriler tazelenir; Vercel Cron günde bir kez hepsini eşitler.
 
 ## Kurulum
