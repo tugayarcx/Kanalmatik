@@ -12,11 +12,13 @@ const SAYFALAR = [
 ] as const;
 const YONETIM = ["/admin", "Yönetim", "M10 3l6 2.5v4c0 3.7-2.5 6.3-6 7.5-3.5-1.2-6-3.8-6-7.5v-4z"] as const;
 
-export function Nav({ admin }: { admin: boolean }) {
+const ACIK = [["/", ...SAYFALAR[0].slice(1)], ["/takvim", ...SAYFALAR[1].slice(1)]];
+
+export function Nav({ admin, acik }: { admin?: boolean; acik?: boolean }) {
   const yol = usePathname();
   return (
     <nav className="nav" aria-label="Bölümler">
-      {[...SAYFALAR, ...(admin ? [YONETIM] : [])].map(([h, ad, d]) => (
+      {(acik ? ACIK : [...SAYFALAR, ...(admin ? [YONETIM] : [])]).map(([h, ad, d]) => (
         <Link key={h} href={h} aria-current={yol === h ? "page" : undefined}>
           <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>
           {ad}

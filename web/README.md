@@ -11,6 +11,7 @@ Next.js 16 (Vercel) + Supabase (giriş, veritabanı, RLS). Paylaşım servisi ol
 - **Yönetim (/admin):** bütün kullanıcılar, çalışma alanları, bağlantı hataları, son olaylar; yönetici yetkisi verme.
 - **Claude (MCP):** `/api/mcp` adresinde MCP sunucusu. Kişisel `km_…` anahtarı ile. Araçlar: `hesaplari_listele`, `takvimi_getir`, `esitle`;
   planlama izinli anahtarda ayrıca `yukleme_linki_al`, `paylasim_planla` (aynı güne çift paylaşım koruması), `paylasim_sil`.
+- **Girişsiz görüntüleme:** Ayarlar'dan açılan tek çalışma alanının hesapları ve takvimi `/` ve `/takvim` adresinde herkese görünür, değiştirilemez (`0002_herkese_acik.sql`).
 - **Eşitleme:** panel açılınca 10 dakikadan eski veriler tazelenir; Vercel Cron günde bir kez hepsini eşitler.
 
 ## Kurulum
