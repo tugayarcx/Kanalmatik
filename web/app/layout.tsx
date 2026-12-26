@@ -7,14 +7,14 @@ export const metadata: Metadata = {
   manifest: "/manifest.webmanifest",
   icons: { icon: "/icon-192.png", apple: "/icon-192.png" },
 };
-export const viewport: Viewport = { themeColor: "#f1ebdf" };
+export const viewport: Viewport = { themeColor: "#ffffff" };
 
 export default function KokDuzen({ children }: { children: React.ReactNode }) {
   return (
     <html lang="tr">
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+        <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet" />
       </head>
       <body>{children}</body>
     </html>

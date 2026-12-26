@@ -8,7 +8,7 @@ import { alaniTazele, baglantiyiSenkronizeEt, olayYaz } from "./senk";
 import { relay } from "./relay";
 import { bugunIstanbul } from "./pil";
 
-export type Baglam = { anahtarId: string; calismaAlani: string; kullanici: string; yazabilir: boolean };
+export type Baglam = { anahtarId: string; calismaAlani: string; kullanici: string; yazabilir: boolean; silebilir: boolean };
 
 /** km_… anahtarını doğrular; geçerliyse bağlamı döndürür. */
 export async function anahtarDogrula(acik: string | undefined | null): Promise<Baglam | null> {
@@ -20,7 +20,7 @@ export async function anahtarDogrula(acik: string | undefined | null): Promise<B
   const { data: uye } = await db.from("uyeler").select("rol").eq("calisma_alani", data.calisma_alani).eq("kullanici", data.kullanici).maybeSingle();
   if (!uye) return null;
   db.from("api_anahtarlari").update({ son_kullanim: new Date().toISOString() }).eq("id", data.id).then(() => {});
-  return { anahtarId: data.id, calismaAlani: data.calisma_alani, kullanici: data.kullanici, yazabilir: data.yazabilir && uye.rol !== "uye" };
+  return { anahtarId: data.id, calismaAlani: data.calisma_alani, kullanici: data.kullanici, yazabilir: data.yazabilir && uye.rol !== "uye", silebilir: data.yazabilir && uye.rol !== "uye" };
 }
 
 /** Üretim ajanının anahtarı: bütün alanları okur. Sahibi hâlâ platform yöneticisi olmalı. */
@@ -34,6 +34,19 @@ export async function ajanDogrula(istek: Request) {
   if (!p?.yonetici) return null;
   await db.from("api_anahtarlari").update({ son_kullanim: new Date().toISOString() }).eq("id", data.id);
   return data as { id: string; kullanici: string };
+}
+
+/** Ajan anahtarının MCP ile paylaşım planlayabildiği alanlar. Listede olmayan alana bu yoldan ne okuma ne yazma var. */
+const AJAN_YAYIN_ALANLARI = ["664e790e-6d74-4810-8749-0fdc00133865"];
+
+/** Ajan anahtarı + X-Kanalmatik-Alan: yalnız o alanda çalışır, planlar ama silemez. Anahtarın sahibi o alanda sahip ya da yönetici olmalı. */
+export async function ajanAlanDogrula(istek: Request, alan: string): Promise<Baglam | null> {
+  if (!AJAN_YAYIN_ALANLARI.includes(alan)) return null;
+  const ajan = await ajanDogrula(istek);
+  if (!ajan) return null;
+  const { data: uye } = await yoneticiIstemci().from("uyeler").select("rol").eq("calisma_alani", alan).eq("kullanici", ajan.kullanici).maybeSingle();
+  if (!uye || uye.rol === "uye") return null;
+  return { anahtarId: ajan.id, calismaAlani: alan, kullanici: ajan.kullanici, yazabilir: true, silebilir: false };
 }
 
 const metin = (x: unknown) => ({ content: [{ type: "text" as const, text: typeof x === "string" ? x : JSON.stringify(x, null, 1) }] });
@@ -155,6 +168,8 @@ export function mcpSunucusu(b: Baglam) {
           return metin({ planlandi: r.planned, uyarilar: r.warnings });
         } catch (e) { return hata(String((e as Error).message)); }
       });
+
+      if (!b.silebilir) return;
 
       s.registerTool("paylasim_sil", {
         title: "Planlı paylaşımı sil",

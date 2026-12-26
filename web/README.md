@@ -5,6 +5,7 @@ Next.js 16 (Vercel) + Supabase (giriş, veritabanı, RLS). Paylaşım servisi ol
 
 ## Neler var
 - **Giriş:** e-posta + şifre ya da e-posta linki (Supabase Auth). İlk kayıt olan kişi platform yöneticisi olur.
+- **Sohbet:** panelin ilk sayfası. Karar bekleyen video ve istekler, hesapların günü ve haftanın planı tek ekranda. `ANTHROPIC_API_KEY` tanımlıysa platform yöneticisi serbest yazabilir: Claude video isteğini taslak olarak yazar, üretime yalnız düğmeyle girer.
 - **Çalışma alanı:** her marka/müşteri ayrı alan. Roller: sahip, yönetici, üye. Davet linkiyle ekip.
 - **Bağlantılar:** Relay anahtarı (AES-256-GCM ile şifreli saklanır). Kanallar, diller ve bağlı IG/YT hesapları otomatik gelir.
 - **Hesaplar:** her hesap için yatay pil (bugünden itibaren kesintisiz planlı gün), boş günler, hatalar. Takvim: 14 gün.
@@ -27,6 +28,8 @@ Next.js 16 (Vercel) + Supabase (giriş, veritabanı, RLS). Paylaşım servisi ol
 4. Claude sayfasından anahtar üret ve adresi Claude'a ekle:
    - claude.ai / masaüstü: Ayarlar › Connectors › Özel bağlayıcı: `https://<adres>/api/mcp/km_…`
    - Claude Code: `claude mcp add --transport http kanalmatik https://<adres>/api/mcp --header "Authorization: Bearer km_…"`
+   - Authorization başlığı başka bir anahtarla doluysa (ör. `/api/ajan`): `/api/mcp` adresine `X-Kanalmatik-Anahtar: km_…` başlığı
+   - Üretim ajanı: ajan anahtarı ve `X-Kanalmatik-Alan: <alan kimliği>` başlığıyla `/api/mcp`. Yalnız `lib/mcp.ts` içindeki `AJAN_YAYIN_ALANLARI` listesinde çalışır; planlar, silemez
 
 ## Geliştirme
 ```bash
