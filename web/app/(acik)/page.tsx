@@ -11,7 +11,7 @@ export default async function AnaSayfa() {
   if (!d) return <Acilis />;
   const hedef = d.alan?.hedef_gun ?? 7;
   return (
-    <AcikKabuk baslik="Hesaplar" aciklama={panoOzeti(d.hesaplar, hedef)} tazeleniyor={d.tazeleniyor}>
+    <AcikKabuk uretim={d.uretim} baslik="Hesaplar" aciklama={panoOzeti(d.hesaplar, hedef)} tazeleniyor={d.tazeleniyor}>
       <Pano hesaplar={d.hesaplar} hedef={hedef} />
       <Bekleyenler hesaplar={d.bekleyen} />
     </AcikKabuk>

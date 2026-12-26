@@ -17,15 +17,17 @@ export async function proxy(istek: NextRequest) {
   });
   const { data } = await supabase.auth.getUser();
   const yol = istek.nextUrl.pathname;
+  // Hesaplar, takvim, üretim ve konuların girişsiz sürümü var. Girişli kişi panele, girişsiz kişi açık sayfaya gider.
+  const ortak = /^(\/panel)?(\/takvim|\/uretim(?:\/[\w-]+)?|\/konular)?\/?$/.exec(yol);
+  if (ortak && !!data.user !== !!ortak[1]) {
+    const u = istek.nextUrl.clone();
+    u.pathname = (data.user ? "/panel" : "") + (ortak[2] ?? "") || "/";
+    const git = NextResponse.redirect(u);
+    for (const c of yanit.cookies.getAll()) git.cookies.set(c);
+    return git;
+  }
   if (!data.user && (yol.startsWith("/panel") || yol.startsWith("/admin"))) {
     const u = istek.nextUrl.clone();
-    // Hesaplar ve takvimin girişsiz sürümü var; gerisi giriş ister.
-    const acik = ({ "/panel": "/", "/panel/takvim": "/takvim" } as Record<string, string>)[yol];
-    if (acik) {
-      u.pathname = acik;
-      u.search = "";
-      return NextResponse.redirect(u);
-    }
     u.pathname = "/giris";
     u.searchParams.set("sonra", yol);
     return NextResponse.redirect(u);

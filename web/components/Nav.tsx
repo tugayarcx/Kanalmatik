@@ -5,6 +5,9 @@ import { usePathname } from "next/navigation";
 const SAYFALAR = [
   ["/panel", "Hesaplar", "M3 4h6v6H3zM11 4h6v6h-6zM3 12h6v4H3zM11 12h6v4h-6z"],
   ["/panel/takvim", "Takvim", "M3 5h14v12H3zM3 9h14M7 3v4M13 3v4"],
+  ["/panel/uretim", "Üretim", "M3 5h14v10H3zM8.5 7.8l4 2.2-4 2.2z"],
+  ["/panel/konular", "Konular", "M4 5h12M4 10h12M4 15h7"],
+  ["/panel/ajan", "Ajan", "M10 2.5v3M4 5.5h12v10H4zM7.5 9.5v1.5M12.5 9.5v1.5"],
   ["/panel/baglantilar", "Bağlantılar", "M8.5 11.5l3-3M9 6l1.8-1.8a3.5 3.5 0 0 1 5 5L14 11M11 14l-1.8 1.8a3.5 3.5 0 0 1-5-5L6 9"],
   ["/panel/ekip", "Ekip", "M7.5 9.5a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM2 17c0-3 2.5-5 5.5-5s5.5 2 5.5 5M13 4a3 3 0 0 1 0 5.5M15 12.5c2 .7 3 2.3 3 4.5"],
   ["/panel/claude", "Claude", "M3 4h14v10H9l-4 3v-3H3z"],
@@ -12,14 +15,17 @@ const SAYFALAR = [
 ] as const;
 const YONETIM = ["/admin", "Yönetim", "M10 3l6 2.5v4c0 3.7-2.5 6.3-6 7.5-3.5-1.2-6-3.8-6-7.5v-4z"] as const;
 
-const ACIK = [["/", ...SAYFALAR[0].slice(1)], ["/takvim", ...SAYFALAR[1].slice(1)]];
+const URETIM = ["/panel/uretim", "/panel/konular", "/panel/ajan"];
+const ACIK = ["/panel", "/panel/takvim", "/panel/uretim", "/panel/konular"];
 
-export function Nav({ admin, acik }: { admin?: boolean; acik?: boolean }) {
+export function Nav({ admin, acik, uretim }: { admin?: boolean; acik?: boolean; uretim?: boolean }) {
+  const sayfalar = SAYFALAR.filter(([h]) => (uretim || !URETIM.includes(h)) && (!acik || ACIK.includes(h)))
+    .map(([h, ad, d]) => [acik ? h.replace("/panel", "") || "/" : h, ad, d]);
   const yol = usePathname();
   return (
     <nav className="nav" aria-label="Bölümler">
-      {(acik ? ACIK : [...SAYFALAR, ...(admin ? [YONETIM] : [])]).map(([h, ad, d]) => (
-        <Link key={h} href={h} aria-current={yol === h ? "page" : undefined}>
+      {[...sayfalar, ...(admin ? [YONETIM] : [])].map(([h, ad, d]) => (
+        <Link key={h} href={h} aria-current={yol === h || (h.endsWith("/uretim") && yol.startsWith(h + "/")) ? "page" : undefined}>
           <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>
           {ad}
         </Link>
