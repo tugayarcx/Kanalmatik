@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { IS_SUTUNLARI, krediTopla, markaSema, onayBekleyen, type Is } from "@/lib/istek";
+import { DILLER, EN_COK_BEKLEYEN, IS_SUTUNLARI, krediTopla, markaSema, onayBekleyen, type Is } from "@/lib/istek";
 import { ajanDogrula } from "@/lib/mcp";
 import { olayYaz } from "@/lib/senk";
 import { yoneticiIstemci } from "@/lib/supabase/admin";
@@ -35,11 +35,13 @@ export async function GET(istek: Request) {
 const govde = z.discriminatedUnion("islem", [
   z.object({ islem: z.literal("is"), id: z.uuid(), durum: z.enum(["yapiliyor", "hazir", "planlandi", "yayinda"]).optional(),
     onizleme: z.string().startsWith("https://").max(500).optional(), cevap: z.string().max(1000).optional() }),
+  z.object({ islem: z.literal("istek"), alan: z.uuid(), baslik: z.string().trim().min(1).max(120), prompt: z.string().trim().min(1).max(6000),
+    diller: z.array(z.enum(Object.keys(DILLER) as (keyof typeof DILLER)[])).min(1).default(["tr"]), istenen_gun: z.iso.date().optional() }).strict(),
   z.object({ islem: z.literal("kredi"), is: z.uuid().optional(), alan: z.uuid().optional(), kredi: z.number().min(-10000).max(10000),
     saglayici: z.enum(["higgsfield", "elevenlabs"]), aciklama: z.string().max(300).optional() }).refine((x) => x.is || x.alan, "is ya da alan gerekli"),
 ]);
 
-/** İşin durumunu günceller ya da harcanan krediyi yazar. Onaysız işe dokunamaz. */
+/** İşin durumunu günceller, harcanan krediyi yazar ya da onaya yeni istek bırakır. Onaysız işe dokunamaz, hiçbir isteği onaylayamaz. */
 export async function POST(istek: Request) {
   const ajan = await ajanDogrula(istek);
   if (!ajan) return cevapla({ hata: "Yetki yok" }, 401);
@@ -53,6 +55,20 @@ export async function POST(istek: Request) {
     if (!data) return cevapla({ hata: "Onaylı ve açık böyle bir iş yok" }, 404);
     await olayYaz({ calisma_alani: data.calisma_alani, kaynak: "claude", tur: "is_guncellendi", detay: { id, durum: data.durum } });
     return cevapla({ tamam: true, durum: data.durum });
+  }
+  if (g.islem === "istek") {
+    const { islem, alan: calisma_alani, ...istenen } = g;
+    const { data: bekleyen, error: e1 } = await db.from("isler").select("id, baslik, prompt").eq("calisma_alani", calisma_alani).eq("durum", "bekliyor");
+    if (e1) return cevapla({ hata: "Veritabanı okunamadı" }, 500);
+    // Aynı istek yeniden gönderilirse ikinci kez yazılmaz.
+    const ayni = bekleyen.find((i) => i.baslik === g.baslik && i.prompt === g.prompt);
+    if (ayni) return cevapla({ tamam: true, id: ayni.id, durum: "bekliyor", zaten_vardi: true });
+    if (bekleyen.length >= EN_COK_BEKLEYEN) return cevapla({ hata: `Onay bekleyen ${EN_COK_BEKLEYEN} istek var. Önce onların sonuçlanması gerekiyor.` }, 409);
+    // Durum ve kredi sınırı bilerek yazılmaz: istek her zaman onay bekler, yalnız platform yöneticisi panelden onaylar.
+    const { data, error } = await db.from("isler").insert({ calisma_alani, ...istenen, yazan: ajan.kullanici }).select("id, durum").single();
+    if (error) return error.code === "23503" ? cevapla({ hata: "Böyle bir alan yok" }, 404) : cevapla({ hata: error.message }, 500);
+    await olayYaz({ calisma_alani, kullanici: ajan.kullanici, kaynak: "claude", tur: "video_istendi", detay: { baslik: g.baslik, onayli: false } });
+    return cevapla({ tamam: true, ...data });
   }
   let alan = g.alan, sinir: number | null = null;
   if (g.is) {

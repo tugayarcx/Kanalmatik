@@ -1,12 +1,11 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { DILLER, markaSema } from "@/lib/istek";
+import { DILLER, EN_COK_BEKLEYEN, markaSema } from "@/lib/istek";
 import { alanliOturum, oturum } from "@/lib/oturum";
 import { olayYaz } from "@/lib/senk";
 import { yoneticiIstemci } from "@/lib/supabase/admin";
 
 type Sonuc = { hata?: string; bilgi?: string } | undefined;
-const EN_COK_BEKLEYEN = 20;
 
 const sinirOku = (f: FormData) => { const n = Number(f.get("sinir")); return Number.isInteger(n) && n >= 0 && n <= 1000 ? n : null; };
 const onay = (kullanici: string, kredi_sinir: number) => ({ durum: "onaylandi", kredi_sinir, onaylayan: kullanici, onay_zamani: new Date().toISOString(), guncelleme: new Date().toISOString() });
