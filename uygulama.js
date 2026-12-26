@@ -1,4 +1,5 @@
 // İçerik Akışı: veri.json (ajan her çalıştığında yeniler) + db'de yalnız kullanıcının konu seçimleri (secim/konular).
+const MEDYA = "https://tugayarcx.github.io/kanalmatik-medya/"; // veri.json, kapak/ ve video/ bu depoda
 const ADIMLAR = [
   { id: "hesaplar", ad: "Hesaplar", soru: "Hangi hesapta kaç gün hazır?" },
   { id: "surec", ad: "Süreç", soru: "Hangi video hangi aşamada?" },
@@ -124,19 +125,19 @@ function rota() {
 function gemi(o, m) {
   const g = ilkGun(o);
   return h("button", { type: "button", class: "gemi", onclick: () => kartAc(o, m) },
-    h("span", { class: "kap" }, bekleyenRv(o, m) ? h("span", { class: "rv-isaret" }, "revize") : null, o.kapak ? h("img", { src: o.kapak, alt: "", loading: "lazy" }) : h("span", { class: "yok" }, h("b", {}, ((o.yil || "").match(/\d{4}/) || [""])[0]), h("i", {}, "kapak yok"))),
+    h("span", { class: "kap" }, bekleyenRv(o, m) ? h("span", { class: "rv-isaret" }, "revize") : null, o.kapak ? h("img", { src: MEDYA + o.kapak, alt: "", loading: "lazy" }) : h("span", { class: "yok" }, h("b", {}, ((o.yil || "").match(/\d{4}/) || [""])[0]), h("i", {}, "kapak yok"))),
     h("span", { class: "isim" }, o.ad), h("span", { class: "gunu" }, g ? gunYaz(g) : ASAMA[o.asama || 1]));
 }
 function kartAc(o, m) {
   const dlg = $("#kart"), a = o.asama || 1;
   const hesaplar = S.veri.durum.hesaplar.filter((x) => x.a.startsWith(m));
   dlg.replaceChildren(h("div", { class: "kart-ic" },
-    h("div", { class: "kart-ust" }, o.kapak ? h("img", { src: o.kapak, alt: "" }) : h("div", { class: "bosk" }),
+    h("div", { class: "kart-ust" }, o.kapak ? h("img", { src: MEDYA + o.kapak, alt: "" }) : h("div", { class: "bosk" }),
       h("div", { class: "yazi" }, h("span", { class: "yil" }, `${MARKA[m]} · ${o.yil || ""}`), h("h2", {}, o.ad), h("span", { class: "rozet planli", style: "align-self:flex-start" }, `${a}/8 ${ASAMA[a]}`)),
       h("button", { type: "button", class: "kapat", "aria-label": "Kapat", onclick: () => dlg.close() }, "×")),
     h("div", { class: "iz", role: "img", "aria-label": `Aşama ${a}/8: ${ASAMA[a]}` }, ASAMA.slice(1).map((ad, i) => h("div", { class: i + 1 < a ? "gecti" : i + 1 === a ? "simdi" : "" }, ad))),
     o.not ? h("p", { class: "not" }, o.not) : null,
-    o.video ? h("video", { class: "onizle", src: o.video, controls: true, playsinline: true, preload: "none", poster: o.kapak || null }) : null,
+    o.video ? h("video", { class: "onizle", src: MEDYA + o.video, controls: true, playsinline: true, preload: "none", poster: o.kapak ? MEDYA + o.kapak : null }) : null,
     revizeKutu(o, m),
     h("ul", { class: "hesap-liste" }, hesaplar.map((x) => {
       const k = (o.hesap || {})[x.a], link = k && guvenliLink(k.u);
@@ -340,7 +341,7 @@ async function basla(onceki) {
   if (onceki && onceki.ayar && typeof onceki.ayar === "object") { S.ayar = { ...AYAR_VARSAYILAN, ...onceki.ayar }; S.ayarKirli = true; }
   window.claude?.hot?.snapshot?.(() => ({ kapali: S.kapali, marka: S.marka, taslak: S.taslak, rv: S.rvTaslak, ...(S.ayarKirli ? { ayar: S.ayar } : {}) }));
   hashOku();
-  try { const r = await fetch("veri.json", { cache: "no-store" }); if (!r.ok) throw 0; S.veri = await r.json(); }
+  try { const r = await fetch(MEDYA + "veri.json", { cache: "no-store" }); if (!r.ok) throw 0; S.veri = await r.json(); }
   catch { S.hata = "Veri dosyası okunamadı. Sayfayı yenile; düzelmezse sohbetten haber ver."; }
   ciz(); dbBagla();
 }
