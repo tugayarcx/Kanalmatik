@@ -20,14 +20,14 @@ export async function GET(istek: Request) {
   ]);
   if (error || e2) return cevapla({ hata: "Veritabanı okunamadı" }, 500);
   const ids = (isler || []).map((i) => i.id);
-  const { data: kredi } = ids.length ? await db.from("kredi_ozeti").select("is_id, calisma_alani, kredi").in("is_id", ids) : { data: [] };
+  const { data: kredi } = ids.length ? await db.from("kredi_ozeti").select("is_id, calisma_alani, kredi, ses").in("is_id", ids) : { data: [] };
   const harcanan = krediTopla(kredi, "is_id");
   return cevapla({
     onay_bekleyen: bekleyen,
     alanlar: (alanlar || []).map((a) => ({
       id: a.calisma_alani, ad: (a.calisma_alanlari as unknown as { ad: string }).ad, marka: markaSema.parse(a.marka ?? {}),
       isler: ((isler || []) as Is[]).filter((i) => i.calisma_alani === a.calisma_alani).map(({ yazan, calisma_alani, ...i }) => ({
-        ...i, kredi_harcanan: harcanan.get(i.id) ?? 0, kredi_kalan: (i.kredi_sinir ?? 0) - (harcanan.get(i.id) ?? 0) })),
+        ...i, kredi_harcanan: harcanan(i.id).goruntu, ses_harcanan: harcanan(i.id).ses, kredi_kalan: (i.kredi_sinir ?? 0) - harcanan(i.id).goruntu })),
     })),
   });
 }
@@ -36,7 +36,7 @@ const govde = z.discriminatedUnion("islem", [
   z.object({ islem: z.literal("is"), id: z.uuid(), durum: z.enum(["yapiliyor", "hazir", "planlandi", "yayinda"]).optional(),
     onizleme: z.string().startsWith("https://").max(500).optional(), cevap: z.string().max(1000).optional() }),
   z.object({ islem: z.literal("kredi"), is: z.uuid().optional(), alan: z.uuid().optional(), kredi: z.number().min(-10000).max(10000),
-    saglayici: z.string().min(1).max(40), aciklama: z.string().max(300).optional() }).refine((x) => x.is || x.alan, "is ya da alan gerekli"),
+    saglayici: z.enum(["higgsfield", "elevenlabs"]), aciklama: z.string().max(300).optional() }).refine((x) => x.is || x.alan, "is ya da alan gerekli"),
 ]);
 
 /** İşin durumunu günceller ya da harcanan krediyi yazar. Onaysız işe dokunamaz. */
@@ -63,7 +63,7 @@ export async function POST(istek: Request) {
   const { error } = await db.from("kredi_hareketleri").insert({ calisma_alani: alan, is_id: g.is ?? null, kredi: g.kredi, saglayici: g.saglayici, aciklama: g.aciklama });
   if (error) return cevapla({ hata: error.message }, 500);
   if (sinir == null) return cevapla({ tamam: true });
-  const { data } = await db.from("kredi_ozeti").select("is_id, calisma_alani, kredi").eq("is_id", g.is!);
-  const kalan = sinir - (krediTopla(data, "is_id").get(g.is!) ?? 0);
+  const { data } = await db.from("kredi_ozeti").select("is_id, calisma_alani, kredi, ses").eq("is_id", g.is!);
+  const kalan = sinir - krediTopla(data, "is_id")(g.is!).goruntu;
   return cevapla({ tamam: true, kredi_kalan: kalan, sinir_asildi: kalan < 0 });
 }
