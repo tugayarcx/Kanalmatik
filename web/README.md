@@ -14,6 +14,7 @@ Next.js 16 (Vercel) + Supabase (giriş, veritabanı, RLS). Paylaşım servisi ol
 - **Girişsiz görüntüleme:** Ayarlar'dan açılan tek çalışma alanının hesapları ve takvimi `/` ve `/takvim` adresinde herkese görünür, değiştirilemez (`0002_herkese_acik.sql`).
 - **Üretim:** `uretim` satırı olan alanda Üretim, Konular ve Ajan sayfaları açılır. Ajan durumunu `veri.json` olarak yayınlar, seçimleri ve bekleyen revizeleri `/api/uretim/<alan>` adresinden okur (`0003_uretim.sql`).
 - **İstekler ve Marka:** her alan kendi promptlarını yazar; platform yöneticisi kredi sınırıyla onaylamadan ajana verilmez. Ajan `/api/ajan` adresinden (Yönetim'de üretilen anahtarla) onaylı işleri okur, durumu ve harcanan krediyi yazar (`0004_istekler.sql`).
+  Aynı adrese `{"islem":"istek","alan":"<alan kimliği>","baslik":"…","prompt":"…","diller":["tr"],"istenen_gun":"YYYY-MM-DD"}` gönderilirse istek **onay bekliyor** olarak eklenir. Anahtar hiçbir isteği onaylayamaz.
 - **Eşitleme:** panel açılınca 10 dakikadan eski veriler tazelenir; Vercel Cron günde bir kez hepsini eşitler.
 
 ## Kurulum
