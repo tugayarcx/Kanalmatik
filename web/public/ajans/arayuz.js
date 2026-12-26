@@ -100,7 +100,7 @@
     const n = bekleyen().length, bos = (K.bos || []).filter((x) => x.t > simdi())[0];
     return [
       mudurNotu && mudurNotu.metin && h('div.balon', 0, mudurNotu.metin, h('small', 0, 'Müdür, ' + zamanAd(yerel(new Date(mudurNotu.zaman))))),
-      h('div.bekleyen' + (n ? '' : '.yok'), 0, h('b', 0, n), h('strong', 0, n ? 'video onayını bekliyor' : 'Bekleyen video yok'), h('span', 0, bos ? `İlk boş yer: ${marka(bos.m).ad}, ${zamanAd(bos.t)}` : 'Takvimde yakın bir boşluk yok'), n && h('button.ana', { type: 'button', onclick: () => sec('onay') }, 'İzle ve karar ver')),
+      h('div.bekleyen' + (n ? '' : '.yok'), 0, h('b', 0, n), h('strong', 0, n ? 'video onayını bekliyor' : 'Bekleyen video yok'), h('span', 0, bos ? `İlk boş yer: ${marka(bos.m).ad}, ${zamanAd(bos.t)}` : 'Takvimde yakın bir boşluk yok'), n > 0 && h('button.ana', { type: 'button', onclick: () => sec('onay') }, 'İzle ve karar ver')),
       h('section', 0, baslik('Önümüzdeki dolu günler'), pilListe(['mt', 'mh', 'hi', 'gu'])),
       h('section', 0, baslik('Sıradaki işler'), isListe(isler(5, D.marka && D.marka !== 'ye' ? D.marka : null))),
       h('section', 0, baslik('Notların'), notListe(null, 6)),
