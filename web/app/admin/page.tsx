@@ -25,7 +25,7 @@ export default async function Yonetim() {
     db.from("api_anahtarlari").select("id", { count: "exact", head: true }).is("iptal", null).eq("ajan", false),
     db.from("isler").select(IS_SUTUNLARI).eq("durum", "bekliyor").order("olusturma"),
     db.from("uretim").select("calisma_alani, marka_taslak").not("marka_taslak", "is", null),
-    db.from("kredi_ozeti").select("is_id, calisma_alani, kredi"),
+    db.from("kredi_ozeti").select("is_id, calisma_alani, kredi, ses"),
     db.from("api_anahtarlari").select("onek, son_kullanim").eq("ajan", true).is("iptal", null).maybeSingle(),
   ]);
   const ad = new Map((alanlar || []).map((a) => [a.id, a.ad]));
@@ -37,7 +37,7 @@ export default async function Yonetim() {
         <header className="baslik"><h1>Yönetim</h1></header>
         {onay > 0 && <h2>Onayını bekleyenler</h2>}
         {((isler || []) as Is[]).map((i) => (
-          <IsKarti key={i.id} is={i} harcanan={0} ust={`${ad.get(i.calisma_alani)}, ${kisi.get(i.yazan ?? "") ?? "bilinmiyor"}`}><div className="satir"><OnayFormu id={i.id} /></div></IsKarti>))}
+          <IsKarti key={i.id} is={i} harcanan={{ goruntu: 0, ses: 0 }} ust={`${ad.get(i.calisma_alani)}, ${kisi.get(i.yazan ?? "") ?? "bilinmiyor"}`}><div className="satir"><OnayFormu id={i.id} /></div></IsKarti>))}
         {(taslaklar || []).map((t) => {
           const m = markaSema.parse(t.marka_taslak);
           return (
@@ -56,12 +56,12 @@ export default async function Yonetim() {
         <section className="kart">
           <h2>Çalışma alanları</h2>
           <table>
-            <thead><tr><th>Ad</th><th>Üye</th><th>Hesap</th><th>Bağlantı</th><th>Kredi</th><th>Son eşitleme</th><th>Açılış</th></tr></thead>
+            <thead><tr><th>Ad</th><th>Üye</th><th>Hesap</th><th>Bağlantı</th><th>Görüntü kredisi</th><th>Ses kredisi</th><th>Son eşitleme</th><th>Açılış</th></tr></thead>
             <tbody>{(alanlar || []).map((a) => {
               const b = (bag || []).filter((x) => x.calisma_alani === a.id);
               return (<tr key={a.id}><td>{a.ad}</td><td>{say(uyeler, (u) => u.calisma_alani === a.id)}</td><td>{say(hesaplar, (h) => h.calisma_alani === a.id)}</td>
                 <td>{b.length}{b.some((x) => x.son_hata) && <span className="rozet kotu"> hata</span>}</td>
-                <td>{harcanan.get(a.id) ?? 0}</td>
+                <td>{harcanan(a.id).goruntu}</td><td>{harcanan(a.id).ses}</td>
                 <td className="soluk kucuk">{tarih(b.map((x) => x.son_senk).filter(Boolean).sort().at(-1) ?? null)}</td><td className="soluk kucuk">{tarih(a.olusturma)}</td></tr>);
             })}</tbody>
           </table>

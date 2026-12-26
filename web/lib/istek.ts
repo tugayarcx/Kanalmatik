@@ -26,11 +26,18 @@ export type Is = {
 };
 export const IS_SUTUNLARI = "id, calisma_alani, baslik, prompt, diller, istenen_gun, durum, kredi_sinir, onizleme, cevap, yazan, olusturma";
 
+/** Görüntü (Higgsfield) ve ses (ElevenLabs) kredileri farklı değerdedir, toplanmaz. */
+export type Harcama = { goruntu: number; ses: number };
+const BOS: Harcama = { goruntu: 0, ses: 0 };
+
 /** Verilen satırların kredi toplamı, seçilen anahtara göre. */
-export const krediTopla = (l: { is_id: string | null; calisma_alani: string; kredi: number | string }[] | null, neye: "is_id" | "calisma_alani") => {
-  const t = new Map<string, number>();
-  for (const x of l || []) if (x[neye]) t.set(x[neye]!, (t.get(x[neye]!) ?? 0) + Number(x.kredi));
-  return t;
+export const krediTopla = (l: { is_id: string | null; calisma_alani: string; kredi: number | string; ses: number | string }[] | null, neye: "is_id" | "calisma_alani") => {
+  const t = new Map<string, Harcama>();
+  for (const x of l || []) if (x[neye]) {
+    const e = t.get(x[neye]!) ?? BOS;
+    t.set(x[neye]!, { goruntu: e.goruntu + Number(x.kredi), ses: e.ses + Number(x.ses) });
+  }
+  return (id: string) => t.get(id) ?? BOS;
 };
 
 /** Onay bekleyen istek + marka değişikliği sayısı. Yalnız platform yöneticisine gösterilir. */
