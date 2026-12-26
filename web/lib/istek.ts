@@ -22,9 +22,9 @@ export const IS_DURUMU: Record<string, [renk: string, ad: string]> = {
 };
 export type Is = {
   id: string; calisma_alani: string; baslik: string; prompt: string; diller: string[]; istenen_gun: string | null; durum: string; kredi_sinir: number | null;
-  onizleme: string | null; cevap: string | null; yazan: string | null; olusturma: string;
+  onizleme: string | null; cevap: string | null; yayin_onayi: string | null; duzeltme: string | null; yazan: string | null; olusturma: string;
 };
-export const IS_SUTUNLARI = "id, calisma_alani, baslik, prompt, diller, istenen_gun, durum, kredi_sinir, onizleme, cevap, yazan, olusturma";
+export const IS_SUTUNLARI = "id, calisma_alani, baslik, prompt, diller, istenen_gun, durum, kredi_sinir, onizleme, cevap, yayin_onayi, duzeltme, yazan, olusturma";
 
 /** Görüntü (Higgsfield) ve ses (ElevenLabs) kredileri farklı değerdedir, toplanmaz. */
 export type Harcama = { goruntu: number; ses: number };

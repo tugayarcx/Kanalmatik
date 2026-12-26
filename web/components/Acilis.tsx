@@ -43,7 +43,7 @@ export function Acilis() {
         <section className="ikili">
           <div><h2>Claude'a sor, planlasın</h2>
             <p>Hesaplarını Claude'a bağla. Durumu okur, izin verirsen boş günlere paylaşım planlar.</p></div>
-          <div className="sohbet" aria-label="Örnek konuşma">
+          <div className="ornek-sohbet" aria-label="Örnek konuşma">
             <p className="ben">Bu hafta hangi hesap boşalıyor?</p>
             <p>İspanyolca Instagram. İki günlük içerik kalmış, {gunler[2].uzun} boş.</p>
           </div>

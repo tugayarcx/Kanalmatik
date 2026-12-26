@@ -3,7 +3,7 @@ import type { alanDurumu } from "@/lib/durum";
 const GUN = ["Paz", "Pzt", "Sal", "Çar", "Per", "Cum", "Cmt"];
 const DURUM: Record<string, string> = { scheduled: "planlı", published: "yayında", failed: "hata", publishing: "yükleniyor" };
 
-export const TAKVIM_ACIKLAMA = "Saatler İstanbul saati. Yeşil yayında, sarı planlı, kırmızı hata.";
+export const TAKVIM_ACIKLAMA = "Saatler İstanbul saati. Koyu yeşil yayında, açık yeşil planlı, turuncu hata.";
 
 export function Takvim({ d }: { d: Pick<Awaited<ReturnType<typeof alanDurumu>>, "gunler" | "bugun" | "hesaplar" | "paylasimlar"> }) {
   return (

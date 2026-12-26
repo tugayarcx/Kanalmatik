@@ -5,6 +5,7 @@ Next.js 16 (Vercel) + Supabase (giriş, veritabanı, RLS). Paylaşım servisi ol
 
 ## Neler var
 - **Giriş:** e-posta + şifre ya da e-posta linki (Supabase Auth). İlk kayıt olan kişi platform yöneticisi olur.
+- **Sohbet:** panelin ilk sayfası. Karar bekleyen video ve istekler, hesapların günü ve haftanın planı tek ekranda. `ANTHROPIC_API_KEY` tanımlıysa platform yöneticisi serbest yazabilir: Claude video isteğini taslak olarak yazar, üretime yalnız düğmeyle girer.
 - **Çalışma alanı:** her marka/müşteri ayrı alan. Roller: sahip, yönetici, üye. Davet linkiyle ekip.
 - **Bağlantılar:** Relay anahtarı (AES-256-GCM ile şifreli saklanır). Kanallar, diller ve bağlı IG/YT hesapları otomatik gelir.
 - **Hesaplar:** her hesap için yatay pil (bugünden itibaren kesintisiz planlı gün), boş günler, hatalar. Takvim: 14 gün.

@@ -12,6 +12,7 @@ export function IsKarti({ is, harcanan, ust, children }: { is: Is; harcanan: Har
         is.kredi_sinir != null && `${harcanan.goruntu} / ${is.kredi_sinir} görüntü kredisi`, harcanan.ses > 0 && `${harcanan.ses} ses kredisi`].filter(Boolean).join(" · ")}</p>
       <p className="prompt">{is.prompt}</p>
       {is.cevap && <p className="mesaj bilgi">{is.cevap}</p>}
+      {is.duzeltme && <p className="soluk">İstenen düzeltme: {is.duzeltme}</p>}
       {is.onizleme && <p><a href={is.onizleme} target="_blank" rel="noopener">Önizlemeyi aç</a></p>}
       {children}
     </article>

@@ -20,7 +20,7 @@ async function onayci() {
 }
 
 export async function istekEkle(_: Sonuc, f: FormData): Promise<Sonuc> {
-  const { db, alan, kullanici, profil } = await alanliOturum();
+  const { db, alan, kullanici, profil } = await alanliOturum(f.get("alan") as string | null);
   const baslik = String(f.get("baslik") || "").trim().slice(0, 120), prompt = String(f.get("prompt") || "").trim().slice(0, 6000);
   const diller = f.getAll("dil").map(String).filter((d) => d in DILLER), gun = String(f.get("gun") || "");
   if (!baslik || !prompt) return { hata: "Videonun adını ve promptu yaz." };
@@ -57,6 +57,19 @@ export async function istekOnayla(f: FormData) {
 
 export async function istekReddet(f: FormData) {
   await sonuclandir(f, { durum: "reddedildi", guncelleme: new Date().toISOString() }, "istek_reddedildi");
+}
+
+/** Hazır video: yayına onay ver ya da düzeltme iste. Ajan ikisini de /api/ajan'dan okur. */
+export async function hazirKarar(id: string, duzeltme: string | null): Promise<Sonuc> {
+  const { kullanici } = await onayci(), not = duzeltme?.trim().slice(0, 600);
+  if (duzeltme != null && !not) return { hata: "Ne değişeceğini yaz." };
+  const simdi = new Date().toISOString();
+  const { data, error } = await yoneticiIstemci().from("isler").update({ ...(not ? { duzeltme: not, yayin_onayi: null } : { yayin_onayi: simdi, duzeltme: null }), guncelleme: simdi })
+    .eq("id", id).eq("durum", "hazir").select("calisma_alani, baslik").maybeSingle();
+  if (error) return { hata: error.message };
+  if (!data) return { hata: "Bu video artık karar beklemiyor." };
+  await olayYaz({ calisma_alani: data.calisma_alani, kullanici: kullanici.id, tur: not ? "duzeltme_istendi" : "yayin_onaylandi", detay: { baslik: data.baslik, ...(not && { not }) } });
+  tazele();
 }
 
 export async function istekSil(f: FormData) {
