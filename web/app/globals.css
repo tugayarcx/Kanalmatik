@@ -44,6 +44,7 @@ th{color:var(--soluk);font-weight:500;font-size:.82rem}
 .rozet.iyi{background:var(--iyi-acik);color:#1c5c46}.rozet.uyari{background:var(--uyari-acik);color:#7a4f06}.rozet.kotu{background:var(--kotu-acik);color:#8a2a12}.rozet.notr{background:var(--zemin);color:var(--soluk)}
 .yazi-dugme{background:none;border:0;padding:0;color:var(--soluk);cursor:pointer}
 .yazi-dugme:hover{color:var(--yazi);text-decoration:underline}
+a.yazi-dugme{text-decoration:none}
 /* pil */
 .pil{display:flex;align-items:center;gap:3px;width:100%}
 .pil .govde{flex:1;display:flex;gap:3px;height:22px}
@@ -64,7 +65,7 @@ th{color:var(--soluk);font-weight:500;font-size:.82rem}
 .nav a[aria-current="page"] svg{color:var(--isik)}
 .yan-alt{margin-top:auto;padding:0 12px;display:flex;flex-direction:column;gap:10px;overflow-wrap:anywhere}
 .ben-kim{display:flex;flex-direction:column}.ben-kim b{font-weight:600}
-.alan-sec{display:flex;gap:6px}.alan-sec select{min-width:0}.alan-sec .dugme{padding:9px 12px}
+.alan-sec{display:flex;gap:6px}.alan-sec select{min-width:0}.alan-sec select{flex:1}.alan-sec .dugme{padding:9px 14px;white-space:nowrap}
 .kabuk main{width:100%;max-width:1240px;padding:40px 48px 80px 32px;display:flex;flex-direction:column;gap:20px}
 .baslik{display:flex;justify-content:space-between;align-items:flex-end;gap:16px 32px;flex-wrap:wrap;margin-bottom:12px}
 .baslik p{margin-top:8px;max-width:62ch}
@@ -95,7 +96,7 @@ th{color:var(--soluk);font-weight:500;font-size:.82rem}
 .hucre.scheduled{background:var(--uyari-acik)}.hucre.published{background:var(--iyi-acik)}.hucre.failed{background:var(--kotu-acik)}.hucre.publishing{background:#e3ecf7}
 .hucre.bos{color:var(--cizgi)}
 /* üretim */
-input[type=time]{background:#fff;border:1px solid var(--cizgi);border-radius:12px;padding:9px 12px;width:100%}
+input[type=time],input[type=date]{background:#fff;border:1px solid var(--cizgi);border-radius:12px;padding:9px 12px;width:100%}
 .marka-sec{align-self:flex-start;margin:0}.marka-sec a{border-radius:999px;padding:8px 18px;color:var(--soluk);text-decoration:none;white-space:nowrap}
 .marka-sec{background:var(--bos)}.marka-sec a[aria-current]{background:var(--kart);color:var(--yazi);font-weight:600}
 .asama summary{font-size:1.25rem;letter-spacing:-.025em;padding:8px 0}.asama summary .soluk{font-weight:400;font-size:.92rem;letter-spacing:0;margin-left:10px}
@@ -111,6 +112,10 @@ input[type=time]{background:#fff;border:1px solid var(--cizgi);border-radius:12p
 .konular li{display:flex;justify-content:space-between;align-items:center;gap:16px 32px;flex-wrap:wrap}.konular li>div:first-child{flex:1 1 320px}
 .konular h2 .rozet{letter-spacing:0;vertical-align:middle}.atlandi>div:first-child{opacity:.55}
 .ajan-kurallari{border:0;margin:0 0 6px;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:16px;align-items:start}
+.prompt{white-space:pre-wrap;overflow-wrap:anywhere;max-width:75ch}
+.marka-metni{margin:0;display:flex;flex-direction:column;gap:14px}.marka-metni dt{color:var(--soluk);font-size:.85rem}.marka-metni dd{margin:2px 0 0}
+.istek-satiri{align-items:flex-end;gap:14px 24px}.diller{border:0;margin:0;padding:0;display:flex;gap:14px;flex-wrap:wrap}.diller legend{font-weight:500;font-size:.92rem;padding:0;margin-bottom:8px}
+.nav .rozet{margin-left:auto}
 .orta{min-height:100vh;display:grid;place-items:center;padding:20px}
 .orta .kart{width:100%;max-width:440px;padding:36px}
 .orta .logo{margin-bottom:18px}
@@ -172,6 +177,8 @@ details summary{cursor:pointer;font-weight:600}
   .yan-menu .nav{grid-column:1/-1;grid-row:2;flex-direction:row;overflow-x:auto;margin:0 -16px;padding:0 16px;scrollbar-width:none}
   .nav a{padding:8px 12px}.nav svg{display:none}
   .yan-alt{margin:0;padding:0;flex-direction:row;align-items:center}.ben-kim{display:none}
+  .yan-alt .yazi-dugme{white-space:nowrap}
+  .yan-menu:has(.alan-sec){grid-template-columns:1fr}.yan-menu:has(.alan-sec) .nav{grid-row:3}.alan-sec{flex:1;min-width:0}
   .kabuk main{padding:24px 16px 64px}
   .kart{padding:18px;overflow-x:auto}
   .video-detay{grid-template-columns:1fr}.video-detay>video,.video-detay>img{max-width:320px;justify-self:center}

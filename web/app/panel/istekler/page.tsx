@@ -1,0 +1,41 @@
+import Link from "next/link";
+import { EylemFormu, Gonder } from "@/components/Form";
+import { IsKarti } from "@/components/Istekler";
+import { OnayFormu } from "@/components/OnayFormu";
+import { DILLER, IS_SUTUNLARI, krediTopla, type Is } from "@/lib/istek";
+import { alanliOturum } from "@/lib/oturum";
+import { istekEkle, istekSil } from "../istekEylemleri";
+
+export default async function Istekler() {
+  const { db, alan, profil, kullanici, yonetebilir } = await alanliOturum();
+  const [{ data: isler }, { data: kredi }] = await Promise.all([
+    db.from("isler").select(IS_SUTUNLARI).eq("calisma_alani", alan.id).order("olusturma", { ascending: false }).limit(100),
+    db.from("kredi_ozeti").select("is_id, calisma_alani, kredi").eq("calisma_alani", alan.id),
+  ]);
+  const harcanan = krediTopla(kredi, "is_id"), toplam = krediTopla(kredi, "calisma_alani").get(alan.id) ?? 0;
+  return (
+    <>
+      <header className="baslik"><div><h1>İstekler</h1><p className="soluk">
+        {alan.ad} için yeni videolar. {profil?.yonetici ? "Senin eklediğin istek onaylı sayılır." : "İstekler onaylanınca üretime girer."} Bu alanda şimdiye kadar {toplam} kredi harcandı.</p></div></header>
+      <section className="kart yigin"><h2>Yeni video iste</h2>
+        <EylemFormu eylem={istekEkle} dugme={profil?.yonetici ? "Üretim sırasına ekle" : "Onaya gönder"}>
+          <label>Videonun adı<input type="text" name="baslik" required maxLength={120} /></label>
+          <label>Prompt<textarea name="prompt" required rows={6} maxLength={6000} placeholder="Ne anlatsın, nasıl başlasın, ne görünsün, nasıl bitsin?" /></label>
+          <div className="satir istek-satiri">
+            <fieldset className="diller"><legend>Diller</legend>{Object.entries(DILLER).map(([k, ad]) => <label key={k} className="yan"><input type="checkbox" name="dil" value={k} defaultChecked={k === "tr"} />{ad}</label>)}</fieldset>
+            <label>İstenen gün (boş kalabilir)<input type="date" name="gun" /></label>
+            {profil?.yonetici && <label>En çok kaç kredi<input type="number" name="sinir" min={0} max={1000} defaultValue={50} required /></label>}
+          </div>
+        </EylemFormu>
+        <p className="soluk kucuk">Bütün videolarda geçerli bilgileri burada tekrarlama, <Link href="/panel/marka">Marka</Link> sayfasına yaz.</p>
+      </section>
+      {((isler || []) as Is[]).map((i) => (
+        <IsKarti key={i.id} is={i} harcanan={harcanan.get(i.id) ?? 0}>
+          <div className="satir">
+            {profil?.yonetici && i.durum === "bekliyor" && <OnayFormu id={i.id} />}
+            {["bekliyor", "reddedildi"].includes(i.durum) && (yonetebilir || i.yazan === kullanici.id) && <form action={istekSil}><input type="hidden" name="id" value={i.id} /><Gonder sinif="dugme ikincil">Sil</Gonder></form>}
+          </div>
+        </IsKarti>))}
+    </>
+  );
+}

@@ -8,7 +8,7 @@ type Sonuc = { hata?: string; bilgi?: string } | undefined;
 
 async function yetkili() {
   const o = await uretimOturumu();
-  if (!o.yonetebilir) throw new Error("Bu işlem için çalışma alanında yönetici olmalısınız.");
+  if (!o.profil?.yonetici) throw new Error("Üretimi yalnız platform yöneticisi değiştirebilir."); // kredi harcatır
   return o;
 }
 type Oturum = Awaited<ReturnType<typeof yetkili>>;

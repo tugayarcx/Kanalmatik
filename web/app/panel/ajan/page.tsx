@@ -4,7 +4,7 @@ import { uretimOturumu } from "@/lib/oturum";
 import { ajanAyarla } from "../uretimEylemleri";
 
 export default async function Ajan() {
-  const { d, yonetebilir } = await uretimOturumu();
+  const { d, profil } = await uretimOturumu();
   const a = d.ayar;
   const sayi = (ad: keyof Ayar, etiket: string, min: number, max: number) => <label>{etiket}<input type="number" name={ad} min={min} max={max} required defaultValue={a[ad] as number} /></label>;
   const saat = (ad: keyof Ayar, etiket: string) => <label>{etiket}<input type="time" name={ad} required defaultValue={a[ad] as string} /></label>;
@@ -13,7 +13,7 @@ export default async function Ajan() {
     <>
       <header className="baslik"><div><h1>Ajan</h1><p className="soluk">Video üretim ajanı bu kurallara göre çalışır. Kaydettiğin değişikliği bir sonraki turunda uygular; planlanmış paylaşımlar yerinde kalır.</p></div></header>
       <EylemFormu eylem={ajanAyarla} dugme="Kuralları kaydet">
-        <fieldset disabled={!yonetebilir} className="ajan-kurallari">
+        <fieldset disabled={!profil?.yonetici} className="ajan-kurallari">
           <section className="kart yigin"><h2>Ne zaman video üretsin</h2>
             {sayi("hedef_gun", "Hesapta bu kadar gün ya da daha az içerik kalınca", 3, 14)}
             {sayi("kredi_sinir", "Video başına en çok kredi", 0, 200)}

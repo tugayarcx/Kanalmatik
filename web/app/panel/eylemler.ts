@@ -97,8 +97,10 @@ export async function baglantiAnahtariniYenile(_: Sonuc, f: FormData): Promise<S
   } catch {
     return { hata: "Relay bu anahtarı kabul etmedi." };
   }
-  await yoneticiIstemci().from("baglantilar").update({ sifreli_anahtar: sifrele(anahtar), anahtar_son4: anahtar.slice(-4), son_hata: null })
-    .eq("id", id).eq("calisma_alani", alan.id);
+  const db = yoneticiIstemci(), yeni = { sifreli_anahtar: sifrele(anahtar), anahtar_son4: anahtar.slice(-4), son_hata: null };
+  const { data } = await db.from("baglantilar").update(yeni).eq("id", id).eq("calisma_alani", alan.id).select("id").maybeSingle();
+  if (!data) return { hata: "Bağlantı bulunamadı." };
+  await db.from("baglantilar").update(yeni).eq("kopya", id); // aynı anahtarla başka alana taşınmış kanallar
   await baglantiyiSenkronizeEt(id).catch(() => {});
   revalidatePath("/panel", "layout");
   return { bilgi: "Anahtar güncellendi." };
@@ -111,6 +113,33 @@ export async function senkronizeEt(f: FormData) {
   const id = f.get("id");
   await Promise.allSettled((data || []).filter((b) => !id || b.id === id).map((b) => baglantiyiSenkronizeEt(b.id)));
   revalidatePath("/panel", "layout");
+}
+
+/** Bir Relay kanalını kişinin yönettiği başka bir alandan buraya alır. Anahtar yeniden sorulmaz, paylaşımlar Relay'de aynı kalır. */
+export async function kanalTasi(_: Sonuc, f: FormData): Promise<Sonuc> {
+  const { alan, alanlar, kullanici } = await yetkili();
+  const [kaynakId, ...ad] = String(f.get("kanal") || "").split("|"), kanal = ad.join("|");
+  const yonettigi = alanlar.filter((a) => a.rol !== "uye" && a.id !== alan.id).map((a) => a.id);
+  const db = yoneticiIstemci(), SUTUN = "id, calisma_alani, ad, sifreli_anahtar, anahtar_son4, kopya, kanallar, haric";
+  const { data: k } = await db.from("baglantilar").select(SUTUN).eq("id", kaynakId).in("calisma_alani", yonettigi).maybeSingle();
+  const { count } = await db.from("hesaplar").select("id", { count: "exact", head: true }).eq("baglanti", kaynakId).eq("kanal", kanal);
+  if (!k || !count) return { hata: "Bir kanal seç." };
+  const asil = k.kopya ?? k.id;
+  const { data: buradakiler } = await db.from("baglantilar").select(SUTUN).eq("calisma_alani", alan.id);
+  const h = (buradakiler || []).find((b) => b.id === asil || b.kopya === asil);
+  const { data: hedef, error } = h
+    ? await db.from("baglantilar").update({ haric: h.haric.filter((x: string) => x !== kanal), ...(h.kanallar ? { kanallar: [...new Set([...h.kanallar, kanal])] } : {}) }).eq("id", h.id).select("id").single()
+    : await db.from("baglantilar").insert({ calisma_alani: alan.id, ad: k.ad, sifreli_anahtar: k.sifreli_anahtar, anahtar_son4: k.anahtar_son4, kopya: asil, kanallar: [kanal] }).select("id").single();
+  if (error) return { hata: error.message };
+  const kalan = k.kanallar?.filter((x: string) => x !== kanal);
+  const { error: e2 } = kalan && !kalan.length ? await db.from("baglantilar").delete().eq("id", k.id)
+    : await db.from("baglantilar").update(kalan ? { kanallar: kalan } : { haric: [...new Set([...k.haric, kanal])] }).eq("id", k.id);
+  if (e2) return { hata: e2.message };
+  await db.from("hesaplar").delete().eq("baglanti", k.id).eq("kanal", kanal);
+  await olayYaz({ calisma_alani: alan.id, kullanici: kullanici.id, tur: "kanal_tasindi", detay: { kanal } });
+  const s = await baglantiyiSenkronizeEt(hedef.id).catch((e) => ({ hata: (e as Error).message }));
+  revalidatePath("/panel", "layout");
+  return "hata" in s ? { hata: "Taşındı ama ilk eşitleme başarısız: " + s.hata } : { bilgi: `${kanal} bu alana taşındı.` };
 }
 
 export async function baglantiSil(f: FormData) {
@@ -192,4 +221,17 @@ export async function yoneticilikAyarla(f: FormData) {
   if (id === profil.id) return; // kendini düşüremez
   await yoneticiIstemci().from("profiller").update({ yonetici: f.get("deger") === "1" }).eq("id", id);
   revalidatePath("/admin");
+}
+
+/** Üretim ajanının bütün alanların onaylı işlerini okuduğu anahtar. */
+export async function ajanAnahtariUret(_: Sonuc): Promise<Sonuc> {
+  const { profil, alan, kullanici } = await alanliOturum();
+  if (!profil?.yonetici) return { hata: "Bunu yalnız platform yöneticisi yapabilir." };
+  const db = yoneticiIstemci(), a = yeniApiAnahtari();
+  const { error } = await db.from("api_anahtarlari").insert({ calisma_alani: alan.id, kullanici: kullanici.id, ad: "Üretim ajanı", onek: a.onek, ozet: a.ozet, ajan: true });
+  if (error) return { hata: error.message };
+  await db.from("api_anahtarlari").update({ iptal: new Date().toISOString() }).eq("ajan", true).is("iptal", null).neq("ozet", a.ozet);
+  await olayYaz({ kullanici: kullanici.id, tur: "ajan_anahtari_uretildi" });
+  revalidatePath("/admin");
+  return { anahtar: a.acik };
 }

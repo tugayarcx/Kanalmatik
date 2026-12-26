@@ -6,7 +6,7 @@ import { siteAdresi } from "@/lib/ayar";
 export default async function Claude() {
   const { db, alan, yonetebilir, kullanici } = await alanliOturum();
   const { data: anahtarlar } = await db.from("api_anahtarlari").select("id, kullanici, ad, onek, yazabilir, son_kullanim, iptal, olusturma")
-    .eq("calisma_alani", alan.id).is("iptal", null).order("olusturma", { ascending: false });
+    .eq("calisma_alani", alan.id).is("iptal", null).eq("ajan", false).order("olusturma", { ascending: false });
   const site = siteAdresi();
   return (
     <>

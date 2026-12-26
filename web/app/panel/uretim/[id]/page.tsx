@@ -5,12 +5,12 @@ import { uretimOturumu } from "@/lib/oturum";
 import { revizeIste } from "../../uretimEylemleri";
 
 export default async function VideoSayfasi({ params }: { params: Promise<{ id: string }> }) {
-  const [{ d, yonetebilir }, { id }] = await Promise.all([uretimOturumu(), params]);
+  const [{ d, profil }, { id }] = await Promise.all([uretimOturumu(), params]);
   const v = d.videolar.find((x) => x.id === id);
   if (!v) notFound();
   return (
     <VideoDetay v={v} d={d} kok="/panel">
-      {yonetebilir && (
+      {profil?.yonetici && (
         <EylemFormu eylem={revizeIste} dugme="Revize iste">
           <input type="hidden" name="video" value={v.id} />
           <label>Ne değişsin?<textarea name="metin" rows={3} maxLength={600} required placeholder="ör. Kanca daha sert olsun, 12. saniyedeki yazı küçük kalmış." /></label>

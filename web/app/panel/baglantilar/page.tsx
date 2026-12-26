@@ -1,13 +1,18 @@
 import { EylemFormu, Gonder } from "@/components/Form";
 import { alanliOturum } from "@/lib/oturum";
-import { baglantiAnahtariniYenile, baglantiSil, hesapGuncelle, relayBagla, senkronizeEt } from "../eylemler";
+import { baglantiAnahtariniYenile, baglantiSil, hesapGuncelle, kanalTasi, relayBagla, senkronizeEt } from "../eylemler";
 
 export default async function Baglantilar() {
-  const { db, alan, yonetebilir } = await alanliOturum();
+  const { db, alan, alanlar, yonetebilir } = await alanliOturum();
   const [{ data: bag }, { data: hesaplar }] = await Promise.all([
     db.from("baglantilar").select("id, ad, tur, anahtar_son4, son_senk, son_hata").eq("calisma_alani", alan.id).order("olusturma"),
     db.from("hesaplar").select("id, baglanti, kanal, dil, platform, kullanici_adi, gorunen_ad, aktif").eq("calisma_alani", alan.id).order("kanal").order("dil").order("platform"),
   ]);
+  const diger = alanlar.filter((a) => a.id !== alan.id && a.rol !== "uye");
+  const { data: disarida } = yonetebilir && diger.length
+    ? await db.from("hesaplar").select("baglanti, kanal, calisma_alani").in("calisma_alani", diger.map((a) => a.id)).not("baglanti", "is", null).order("kanal")
+    : { data: [] };
+  const tasinabilir = [...new Map((disarida || []).map((h) => [`${h.baglanti}|${h.kanal}`, `${h.kanal} (${diger.find((a) => a.id === h.calisma_alani)?.ad})`]))];
   return (
     <>
       <header className="baslik"><h1>Bağlantılar</h1></header>
@@ -27,6 +32,15 @@ export default async function Baglantilar() {
           </EylemFormu>
         ) : <p className="mesaj hata">Bağlantı eklemek için çalışma alanında yönetici olmalısın.</p>}
       </section>
+      {tasinabilir.length > 0 && (
+        <section className="kart yigin">
+          <h2>Başka alandaki kanalı buraya al</h2>
+          <p className="soluk">Kanalın hesapları ve takvimi {alan.ad} alanına geçer, eski alanda görünmez. Planlı paylaşımlar değişmez.</p>
+          <EylemFormu eylem={kanalTasi} dugme="Buraya al">
+            <label>Kanal<select name="kanal" required defaultValue=""><option value="" disabled>Seç</option>{tasinabilir.map(([v, ad]) => <option key={v} value={v}>{ad}</option>)}</select></label>
+          </EylemFormu>
+        </section>
+      )}
       {(bag || []).map((b) => {
         const hs = (hesaplar || []).filter((h) => h.baglanti === b.id);
         return (

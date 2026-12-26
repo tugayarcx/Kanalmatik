@@ -43,7 +43,7 @@ export type Revize = { id: string; video: string; metin: string; olusturma: stri
 export type Konu = z.infer<typeof veriSema>["konular"]["havuz"][number];
 
 export const uretimVar = cache(async (alan: string) =>
-  !!(await yoneticiIstemci().from("uretim").select("calisma_alani").eq("calisma_alani", alan).maybeSingle()).data);
+  !!(await yoneticiIstemci().from("uretim").select("calisma_alani").eq("calisma_alani", alan).not("veri_adresi", "is", null).maybeSingle()).data);
 
 /** Üretim ajanının yayınladığı durum + bu alandaki seçimler. Çağıran yetkiyi doğrulamış olmalı. */
 export async function uretimDurumu(alan: string) {
@@ -52,7 +52,7 @@ export async function uretimDurumu(alan: string) {
     db.from("uretim").select("veri_adresi, secim, ayar").eq("calisma_alani", alan).maybeSingle(),
     db.from("revizeler").select("id, video, metin, olusturma").eq("calisma_alani", alan).order("olusturma"),
   ]);
-  if (!u) return null;
+  if (!u?.veri_adresi) return null;
   const kok = u.veri_adresi as string;
   const veri = await fetch(kok + "veri.json", { next: { revalidate: 60 }, signal: AbortSignal.timeout(8000) })
     .then(async (r) => (r.ok ? veriSema.parse(await r.json()) : null)).catch((e) => (console.error("üretim verisi okunamadı", e), null));

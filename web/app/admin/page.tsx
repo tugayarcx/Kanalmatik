@@ -1,9 +1,13 @@
 import { redirect } from "next/navigation";
 import { Kabuk } from "@/components/Kabuk";
-import { Gonder } from "@/components/Form";
+import { EylemFormu, Gonder } from "@/components/Form";
+import { IsKarti, MarkaMetni } from "@/components/Istekler";
+import { OnayFormu } from "@/components/OnayFormu";
+import { IS_SUTUNLARI, krediTopla, markaSema, type Is } from "@/lib/istek";
 import { oturum } from "@/lib/oturum";
 import { yoneticiIstemci } from "@/lib/supabase/admin";
-import { yoneticilikAyarla } from "../panel/eylemler";
+import { ajanAnahtariUret, yoneticilikAyarla } from "../panel/eylemler";
+import { markaSonuclandir } from "../panel/istekEylemleri";
 
 const tarih = (s: string | null) => (s ? new Date(s).toLocaleString("tr-TR", { timeZone: "Europe/Istanbul", dateStyle: "short", timeStyle: "short" }) : "—");
 
@@ -11,21 +15,37 @@ export default async function Yonetim() {
   const { profil } = await oturum();
   if (!profil?.yonetici) redirect("/panel");
   const db = yoneticiIstemci();
-  const [{ data: kisiler }, { data: alanlar }, { data: uyeler }, { data: hesaplar }, { data: bag }, { data: olaylar }, { count: anahtar }] = await Promise.all([
+  const [{ data: kisiler }, { data: alanlar }, { data: uyeler }, { data: hesaplar }, { data: bag }, { data: olaylar }, { count: anahtar }, { data: isler }, { data: taslaklar }, { data: kredi }, { data: ajan }] = await Promise.all([
     db.from("profiller").select("id, email, ad, yonetici, olusturma").order("olusturma", { ascending: false }),
     db.from("calisma_alanlari").select("id, ad, hedef_gun, olusturma").order("olusturma", { ascending: false }),
     db.from("uyeler").select("calisma_alani, kullanici, rol"),
     db.from("hesaplar").select("calisma_alani, platform"),
     db.from("baglantilar").select("calisma_alani, son_senk, son_hata"),
     db.from("olaylar").select("zaman, kaynak, tur, calisma_alani, kullanici, detay").order("zaman", { ascending: false }).limit(40),
-    db.from("api_anahtarlari").select("id", { count: "exact", head: true }).is("iptal", null),
+    db.from("api_anahtarlari").select("id", { count: "exact", head: true }).is("iptal", null).eq("ajan", false),
+    db.from("isler").select(IS_SUTUNLARI).eq("durum", "bekliyor").order("olusturma"),
+    db.from("uretim").select("calisma_alani, marka_taslak").not("marka_taslak", "is", null),
+    db.from("kredi_ozeti").select("is_id, calisma_alani, kredi"),
+    db.from("api_anahtarlari").select("onek, son_kullanim").eq("ajan", true).is("iptal", null).maybeSingle(),
   ]);
   const ad = new Map((alanlar || []).map((a) => [a.id, a.ad]));
   const kisi = new Map((kisiler || []).map((k) => [k.id, k.email]));
   const say = <T,>(l: T[] | null, f: (x: T) => boolean) => (l || []).filter(f).length;
+  const harcanan = krediTopla(kredi, "calisma_alani"), onay = (isler?.length ?? 0) + (taslaklar?.length ?? 0);
   return (
-    <Kabuk admin>
+    <Kabuk admin onay={onay}>
         <header className="baslik"><h1>Yönetim</h1></header>
+        {onay > 0 && <h2>Onayını bekleyenler</h2>}
+        {((isler || []) as Is[]).map((i) => (
+          <IsKarti key={i.id} is={i} harcanan={0} ust={`${ad.get(i.calisma_alani)}, ${kisi.get(i.yazan ?? "") ?? "bilinmiyor"}`}><div className="satir"><OnayFormu id={i.id} /></div></IsKarti>))}
+        {(taslaklar || []).map((t) => {
+          const m = markaSema.parse(t.marka_taslak);
+          return (
+            <article key={t.calisma_alani} className="kart yigin"><h2>{ad.get(t.calisma_alani)}: marka bilgisi değişti</h2><MarkaMetni m={m} />
+              <div className="satir">{([["1", "Onayla", "dugme"], ["0", "Reddet", "dugme tehlike"]] as const).map(([v, d, sinif]) => (
+                <form key={v} action={markaSonuclandir}><input type="hidden" name="alan" value={t.calisma_alani} /><input type="hidden" name="kabul" value={v} /><input type="hidden" name="gorulen" value={JSON.stringify(m)} /><Gonder sinif={sinif}>{d}</Gonder></form>))}</div>
+            </article>);
+        })}
         <section className="ozet">
           <div className="kart"><b>{kisiler?.length ?? 0}</b><span className="soluk">kullanıcı</span></div>
           <div className="kart"><b>{alanlar?.length ?? 0}</b><span className="soluk">çalışma alanı</span></div>
@@ -36,14 +56,20 @@ export default async function Yonetim() {
         <section className="kart">
           <h2>Çalışma alanları</h2>
           <table>
-            <thead><tr><th>Ad</th><th>Üye</th><th>Hesap</th><th>Bağlantı</th><th>Son eşitleme</th><th>Açılış</th></tr></thead>
+            <thead><tr><th>Ad</th><th>Üye</th><th>Hesap</th><th>Bağlantı</th><th>Kredi</th><th>Son eşitleme</th><th>Açılış</th></tr></thead>
             <tbody>{(alanlar || []).map((a) => {
               const b = (bag || []).filter((x) => x.calisma_alani === a.id);
               return (<tr key={a.id}><td>{a.ad}</td><td>{say(uyeler, (u) => u.calisma_alani === a.id)}</td><td>{say(hesaplar, (h) => h.calisma_alani === a.id)}</td>
                 <td>{b.length}{b.some((x) => x.son_hata) && <span className="rozet kotu"> hata</span>}</td>
+                <td>{harcanan.get(a.id) ?? 0}</td>
                 <td className="soluk kucuk">{tarih(b.map((x) => x.son_senk).filter(Boolean).sort().at(-1) ?? null)}</td><td className="soluk kucuk">{tarih(a.olusturma)}</td></tr>);
             })}</tbody>
           </table>
+        </section>
+        <section className="kart yigin">
+          <h2>Üretim ajanı</h2>
+          <p className="soluk">{ajan ? `Anahtar ${ajan.onek}… etkin, son okuma ${tarih(ajan.son_kullanim)}.` : "Anahtar yok: ajan alanlardaki istekleri henüz okuyamıyor."} Bu anahtar bütün alanların onaylı isteklerini okur, onaysız olanları göremez.</p>
+          <EylemFormu eylem={ajanAnahtariUret} dugme={ajan ? "Yenisini üret, eskisini iptal et" : "Ajan anahtarı üret"} />
         </section>
         <section className="kart">
           <h2>Kullanıcılar</h2>
