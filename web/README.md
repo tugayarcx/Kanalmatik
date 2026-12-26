@@ -27,6 +27,7 @@ Next.js 16 (Vercel) + Supabase (giriş, veritabanı, RLS). Paylaşım servisi ol
 4. Claude sayfasından anahtar üret ve adresi Claude'a ekle:
    - claude.ai / masaüstü: Ayarlar › Connectors › Özel bağlayıcı: `https://<adres>/api/mcp/km_…`
    - Claude Code: `claude mcp add --transport http kanalmatik https://<adres>/api/mcp --header "Authorization: Bearer km_…"`
+   - Authorization başlığı başka bir anahtarla doluysa (ör. `/api/ajan`): `/api/mcp` adresine `X-Kanalmatik-Anahtar: km_…` başlığı
 
 ## Geliştirme
 ```bash
