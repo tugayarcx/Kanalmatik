@@ -15,8 +15,8 @@ const onaySema = z.looseObject({ id: z.string().regex(VIDEO_ID), ad: z.string().
 export const kayitSema = z.looseObject({ zaman: z.string().nullable(), son: z.record(z.string(), z.string()), onay: z.array(onaySema).max(100) });
 type Onay = z.infer<typeof onaySema>;
 
-/** Depodaki dosya adı: <video>~<sürüm>~<parça sırası ya da "kapak">. */
-export const dosyaAdi = (x: { id: string; surum: string }, parca: number | "kapak") => `${x.id}~${x.surum}~${parca}`;
+/** Depodaki dosya adı: <video>.<sürüm>.<parça sırası ya da "kapak">. Depo "~" gibi işaretleri kabul etmez. */
+export const dosyaAdi = (x: { id: string; surum: string }, parca: number | "kapak") => `${x.id}.${x.surum}.${parca}`;
 const beklenen = (x: Onay) => [...Array.from({ length: x.parca }, (_, i) => dosyaAdi(x, i)), ...(x.kapakVar ? [dosyaAdi(x, "kapak")] : [])];
 
 export async function dosyalar() {
