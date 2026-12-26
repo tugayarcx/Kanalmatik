@@ -1,9 +1,11 @@
 import { EylemFormu } from "@/components/Form";
+import { acikAlan } from "@/lib/acik";
 import { alanliOturum } from "@/lib/oturum";
-import { alanAyarla, alanOlustur, profilAyarla } from "../eylemler";
+import { acikAyarla, alanAyarla, alanOlustur, profilAyarla } from "../eylemler";
 
 export default async function Ayarlar() {
   const { alan, yonetebilir, profil } = await alanliOturum();
+  const acik = profil?.yonetici ? (await acikAlan()) === alan.id : false;
   return (
     <>
       <header className="baslik"><h1>Ayarlar</h1></header>
@@ -16,6 +18,13 @@ export default async function Ayarlar() {
           </EylemFormu>
         ) : <p className="soluk">{alan.ad} · hedef {alan.hedef_gun} gün. Değiştirmek için yönetici olmalısın.</p>}
       </section>
+      {profil?.yonetici && (
+        <section className="kart yigin">
+          <h2>Girişsiz görüntüleme</h2>
+          <p className="soluk">{acik ? "Açık: sitenin adresini bilen herkes bu alanın hesaplarını ve takvimini görür, hiçbir şeyi değiştiremez." : "Kapalı: bu alanı yalnız giriş yapan ekip görür."}</p>
+          <EylemFormu eylem={acikAyarla} dugme={acik ? "Kapat" : "Herkese aç"}><input type="hidden" name="acik" value={acik ? "0" : "1"} /></EylemFormu>
+        </section>
+      )}
       <section className="kart yigin">
         <h2>Profilim</h2>
         <EylemFormu eylem={profilAyarla} dugme="Kaydet">

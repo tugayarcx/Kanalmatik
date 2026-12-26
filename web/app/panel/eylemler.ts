@@ -44,6 +44,20 @@ export async function alanAyarla(_: Sonuc, f: FormData): Promise<Sonuc> {
   return { bilgi: "Kaydedildi." };
 }
 
+/** Girişsiz görüntülemeyi açar/kapatır. Ana sayfada tek alan görünebildiği için yalnız platform yöneticisi yapar. */
+export async function acikAyarla(_: Sonuc, f: FormData): Promise<Sonuc> {
+  const { alan, kullanici, profil } = await yetkili();
+  if (!profil?.yonetici) return { hata: "Bunu yalnız platform yöneticisi değiştirebilir." };
+  const acik = f.get("acik") === "1";
+  const db = yoneticiIstemci();
+  if (acik) await db.from("calisma_alanlari").update({ herkese_acik: false }).eq("herkese_acik", true);
+  const { error } = await db.from("calisma_alanlari").update({ herkese_acik: acik }).eq("id", alan.id);
+  if (error) return { hata: error.message };
+  await olayYaz({ calisma_alani: alan.id, kullanici: kullanici.id, tur: "girissiz_goruntuleme", detay: { acik } });
+  revalidatePath("/panel/ayarlar");
+  return { bilgi: acik ? "Herkese açıldı." : "Kapatıldı." };
+}
+
 export async function relayBagla(_: Sonuc, f: FormData): Promise<Sonuc> {
   const { alan, kullanici } = await yetkili();
   const anahtar = String(f.get("anahtar") || "").trim();

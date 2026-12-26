@@ -5,13 +5,12 @@ import { Pil } from "@/components/Pil";
 import { Platform } from "@/components/Platform";
 import { bugunIstanbul, gunEkle } from "@/lib/pil";
 
-export const revalidate = 1800; // pildeki günler bugünden başlar
-
 const ORNEK = [
   ["instagram", "Türkçe", 7], ["youtube", "Türkçe", 7], ["instagram", "İngilizce", 5], ["youtube", "İngilizce", 6], ["instagram", "İspanyolca", 2],
 ] as const;
 
-export default function Acilis() {
+/** Herkese açık çalışma alanı yokken görünen tanıtım sayfası. */
+export function Acilis() {
   const bugun = bugunIstanbul();
   const gunler = Array.from({ length: 7 }, (_, i) => {
     const d = new Date(gunEkle(bugun, i) + "T12:00:00Z");
