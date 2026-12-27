@@ -69,7 +69,6 @@
   const baslik = (t, k) => h('h3', 0, t, k && h('small', 0, k));
   const nk = (d) => h('i.nk', { 'data-d': d });
   const durumYaz = (d) => h('span.dur.' + d, { title: DURUM[d].aciklama }, DURUM[d].ad);
-  const tatil = (l, bosYazi) => l.length ? l : [h('p.bos', 0, bosYazi)];
   function pilListe(liste) {
     return h('ul.piller', 0, liste.map((m) => { const g = gunSayisi(m), hd = 7; return h('li', { mr: marka(m).renk }, h('span.mk', 0, marka(m).ad), h('span.pil' + (g <= 3 ? '.az' : ''), { role: 'img', 'aria-label': g + ' gün dolu' }, Array.from({ length: hd }, (_, i) => h(i < g ? 'i.d' : 'i'))), h('em', 0, g, h('small', 0, ' gün'))); }));
   }
@@ -91,22 +90,24 @@
   const HAL = { gonderiliyor: ['Gönderiliyor', 'bek'], bekliyor: ['Kaydedildi, Müdür henüz okumadı', 'bek'], iletildi: ['Müdür okudu', ''], ajanda: ['Müdür ekibe iletti', ''], soru: ['Müdür soruyor', 'bek'], yapildi: ['Yapıldı', ''], reddedildi: ['Yapılmadı', 'bek'], hata: ['Gönderilemedi', 'bek'] };
   function tumNotlar() { const g = Object.values(gecici).filter((n) => !notlar.some((q) => q.id === n.id)); return g.concat(notlar).sort((a, b) => a.zaman < b.zaman ? 1 : -1); }
   function notListe(kutu, n) {
-    const l = tumNotlar().filter((x) => !kutu || x.kutu === kutu).slice(0, n);
+    const l = tumNotlar().filter((x) => !kutu || x.kutu === kutu), eski = l.slice(n);
     if (!l.length) return h('p.bos', 0, kutu ? 'Bu kutuya henüz not yazmadın.' : 'Henüz not yok. Bir kutuya dokunup yazınca burada görünür.');
-    return h('ul.notlar', 0, l.map((x) => { const [ad, c] = HAL[x.durum] || HAL.iletildi; return h('li', 0, h('p', 0, x.metin), h('div.ust2', 0, h('span.hal' + (c ? '.' + c : ''), 0, ad), h('span', 0, x.kutuAd + (x.marka && marka(x.marka) ? ', ' + marka(x.marka).ad : '')), h('span', 0, zamanAd(yerel(new Date(x.zaman)))), x.durum === 'hata' && h('button', { type: 'button', onclick: () => yenidenGonder(x) }, 'Yeniden gönder')), x.cevap && h('div.balon', 0, x.cevap, h('small', 0, 'Müdür' + (x.cevapZaman ? ', ' + zamanAd(yerel(new Date(x.cevapZaman))) : '')))); }));
+    const yaz = (q) => h('ul.notlar', 0, q.map((x) => { const [ad, c] = HAL[x.durum] || HAL.iletildi; return h('li', 0, h('p', 0, x.metin), h('div.ust2', 0, h('span.hal' + (c ? '.' + c : ''), 0, ad), h('span', 0, x.kutuAd + (x.marka && marka(x.marka) ? ', ' + marka(x.marka).ad : '')), h('span', 0, zamanAd(yerel(new Date(x.zaman)))), x.durum === 'hata' && h('button', { type: 'button', onclick: () => yenidenGonder(x) }, 'Yeniden gönder')), x.cevap && h('div.balon', 0, x.cevap, h('small', 0, 'Müdür' + (x.cevapZaman ? ', ' + zamanAd(yerel(new Date(x.cevapZaman))) : '')))); }));
+    return [yaz(l.slice(0, n)), eski.length > 0 && h('details.eski', { open: D.eskiNot ? '' : null, ontoggle: (e) => { D.eskiNot = e.target.open; } }, h('summary', 0, 'Eski notların, ' + eski.length), yaz(eski))];
   }
 
   /* ---------- Panel içerikleri ---------- */
   function mudurIc() {
-    const n = bekleyen().length, bos = (K.bos || []).filter((x) => x.t > simdi())[0];
+    const l = bekleyen(), n = l.length, bos = [...(K.bos || []), ...l.filter((x) => x.gun).map((x) => ({ m: x.m, t: x.gun }))].filter((x) => x.t > simdi()).sort((a, b) => a.t < b.t ? -1 : 1)[0], ilk = n > 8 ? l.slice(0, 6) : l;
     return [
       mudurNotu && mudurNotu.metin && h('div.balon', 0, mudurNotu.metin, h('small', 0, 'Müdür, ' + zamanAd(yerel(new Date(mudurNotu.zaman))))),
       h('div.bekleyen' + (n ? '' : '.yok'), 0, h('b', 0, n), h('strong', 0, n ? 'video onayını bekliyor' : 'Bekleyen video yok'), h('span', 0, bos ? `İlk boş yer: ${marka(bos.m).ad}, ${zamanAd(bos.t)}` : 'Takvimde yakın bir boşluk yok'), n > 0 && h('button.ana', { type: 'button', onclick: () => sec('onay') }, 'İzle ve karar ver')),
+      n > 0 && h('ul.kapi', { 'aria-label': 'Onayını bekleyen videolar' }, ilk.map((x) => h('li', 0, h('button', { type: 'button', onclick: () => oynat(x) }, h('i'), h('div', 0, h('span.gizli', 0, 'İzle: '), kisaAd(x), h('small', 0, marka(x.m).ad + (x.dil ? ', ' + x.dil : '') + (onaylanan[x.id + x.surum] ? '. ' + onaylanan[x.id + x.surum] : '')))))), n > ilk.length && h('li', 0, h('button.hep', { type: 'button', onclick: () => sec('onay') }, h('div', 0, n - ilk.length + ' video daha')))),
       h('section', 0, baslik('Önümüzdeki dolu günler'), pilListe(['mt', 'mh', 'hi', 'gu'])),
       h('section', 0, baslik('Sıradaki işler'), isListe(isler(5, ORNEK[D.marka] ? D.marka : null))),
-      h('section', 0, baslik('Notların'), notListe(null, 6)),
       izlenmeler(true),
       h('section', 0, baslik('Kalan kredi', 'ayrı ayrı yazılır'), krediler()),
+      h('section', 0, baslik('Notların'), notListe(null, 3)),
       h('div.bugun', 0, h('b', 0, 'Müdür kim?'), ekip('mudur').bugun),
       h('p.bos', 0, 'Kayıt: ' + kayitAd() + '. ', h('button', { type: 'button', style: 'text-decoration:underline;text-underline-offset:3px;min-height:32px', onclick: () => tazele(true) }, 'Şimdi yenile'))
     ];
@@ -129,16 +130,22 @@
       kisa ? h('p.bos', 0, h('button.ince', { type: 'button', onclick: () => sec('analist') }, 'Kanal kanal gör')) : h('p.bos', 0, `Bütün videoların toplamı. Sayım: ${zamanAd(yerel(new Date(z.zaman)))}.` + (l.some((x) => x.once != null) ? ` Yanındaki artış ${tarihAd(z.onceGun)} gününden bu yana.` : '')));
   }
   function tugayIc() { const e = ekip('tugay'); return [h('p.oz', 0, e.is), h('section', 0, baslik('Senden yalnız üç şey beklenir'), h('ul.isler', 0, [['1', 'Bitmiş videoyu izle, “olur” ya da “düzelt” de'], ['2', 'Bir şeyi değiştirmek istersen kutusuna not yaz'], ['3', 'Yeni hedefi Müdür’e söyle']].map(([n, t]) => h('li', 0, h('time', 0, n), h('div', 0, t))))), h('section', 0, baslik('Sana gelen'), hatListe(e.alir)), h('section', 0, baslik('Senden giden'), hatListe(e.verir)), h('div.bugun', 0, h('b', 0, 'Bugün'), e.bugun)]; }
+  /* Marka seçimi bekleyen videoyu asla gizlemez: seçili markanınkiler üste gelir, ötekiler altında durur. */
+  function kapiListe() {
+    const hep = bekleyen(), m = D.marka && marka(D.marka), bu = m ? hep.filter((x) => x.m === m.id) : hep, oteki = hep.filter((x) => !bu.includes(x)); if (!hep.length) return h('p.bos', 0, 'Burada bekleyen video yok.');
+    return [bu.length > 0 && h('ul.onaylar', 0, bu.map(onayKart)), oteki.length > 0 && h('p.oteki', 0, bu.length ? 'Öteki markalar' : m.bos ? 'Yeni markanın videosu henüz yok. Öteki markalardan bekleyenler:' : m.ad + ' için bekleyen yok. Öteki markalar:'), oteki.length > 0 && h('ul.onaylar', 0, oteki.map(onayKart))];
+  }
   function onayIc() {
-    const e = ekip('onay'), l = bekleyen().filter((x) => !D.marka || x.m === D.marka), ol = (K.onayli || []).filter((x) => !D.marka || x.m === D.marka);
+    const e = ekip('onay'), ol = K.onayli || [];
     return [h('p.oz', 0, e.is),
-      h('section', 0, baslik('Bekleyen videolar', String(l.length)), tatil(l.length ? [h('ul.onaylar', 0, l.map(onayKart))] : [], 'Burada bekleyen video yok.')),
+      h('section', 0, baslik('Bekleyen videolar', String(bekleyen().length)), kapiListe()),
       ol.length > 0 && h('section', 0, baslik('Onayladıkların', 'takvimi bekliyor'), h('ul.isler', 0, ol.map((x) => h('li', 0, h('time', 0, '✓'), h('div', 0, x.ad, h('small', 0, marka(x.m).ad + (x.not ? '. ' + x.not : ''))))))),
       h('div.bugun', 0, h('b', 0, '“Olur” deyince ne olur?'), 'Onayın kaydedilir, Müdür okuyunca ilgili ekibe iletir. ' + okumaAd() + ' Ekip videoyu boş güne koyunca liste kısalır.'),
       h('section', 0, baslik('Notların'), notListe('onay', 4))];
   }
   function kapakYeri(x) { const k = h('div.kpk', { mr: marka(x.m).renk }), a = x.kapakAdresi && (kapaklar[x.id + x.surum] ??= x.kapakAdresi); if (a) k.append(h('img', { src: a, alt: '' })); else k.textContent = marka(x.m).ad[0]; return k; }
-  function onayKart(x) { return h('li', 0, kapakYeri(x), h('div', 0, h('strong', 0, x.ad), h('small', 0, marka(x.m).ad + (x.dil ? ', ' + x.dil : '') + (x.gun ? '. Yeri: ' + zamanAd(x.gun) : ''))), kararDugme(x, true)); }
+  const kisaAd = (x) => x.dil ? x.ad.replace(` (${x.dil})`, '') : x.ad;
+  function onayKart(x) { return h('li', 0, kapakYeri(x), h('div', 0, h('strong', 0, kisaAd(x)), h('small', 0, marka(x.m).ad + (x.dil ? ', ' + x.dil : '') + (x.gun ? '. Yeri: ' + zamanAd(x.gun).replace(/ /g, '\u00a0') : ''))), kararDugme(x, true)); }
   function kararDugme(x, izle) {
     const duzelt = h('button', { type: 'button', onclick: () => { filmKapat(); D.ref = x.id; sec('onay', { kal: true }); yaziAyarla('“' + x.ad + '” için düzeltme: '); } }, 'Düzelt');
     const v = onaylanan[x.id + x.surum]; if (v) return h('div.karar', 0, izle && h('button', { type: 'button', onclick: () => oynat(x) }, 'İzle'), h('button', { type: 'button', disabled: true }, v), duzelt);
@@ -192,7 +199,7 @@
     pIc.replaceChildren(...ic.filter(Boolean)); pIc.scrollTop = kaydir ? 0 : kay; yazHazirla();
   }
   function oneriler(id) {
-    if (!id || id === 'mudur') return ['Bugün ne oldu?', 'Bu hafta ne var?']; if (id === 'tugay') return []; if (id === 'onay') return ['Hepsini izleyeceğim', 'Şunu düzelt: ']; if (id === 'd-ye') return ['Yeni marka ekleyelim: ']; if (id.startsWith('d-')) return ['Eksikleri bağlayalım', 'Şunu değiştir: ']; if (id.startsWith('k-')) return ['Bunu bağlayalım', 'Ne gerekiyor?'];
+    if (!id || id === 'mudur') return ['Bugün ne oldu?', 'Bu hafta ne var?']; if (id === 'tugay') return []; if (id === 'onay') return ['Şunu düzelt: ', 'Bundan sonra şöyle olsun: ']; if (id === 'd-ye') return ['Yeni marka ekleyelim: ']; if (id.startsWith('d-')) return ['Eksikleri bağlayalım', 'Şunu değiştir: ']; if (id.startsWith('k-')) return ['Bunu bağlayalım', 'Ne gerekiyor?'];
     return ekip(id).durum === 'plan' ? ['Bunu işe alalım', 'Önce ne gerekiyor?'] : ['Şöyle yapsın: ', 'Neden böyle?'];
   }
   const yazi = $('yazi'), yaziDurum = $('yaziDurum'); let yaziKutu = null;
