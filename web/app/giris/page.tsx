@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Logo } from "@/components/Logo";
 import { GirisFormu } from "./GirisFormu";
 
@@ -13,6 +14,7 @@ export default async function GirisSayfasi({ searchParams }: { searchParams: Pro
       <div className="kart yigin">
         <Logo />
         <GirisFormu sonra={s.sonra || "/panel"} kayit={!!s.kayit} google={process.env.GOOGLE_GIRIS === "1"} uyari={s.hata ? UYARI[s.hata] : undefined} />
+        <p className="soluk kucuk"><Link href="/gizlilik">Gizlilik</Link></p>
       </div>
     </div>
   );
