@@ -1,10 +1,13 @@
 import { redirect } from "next/navigation";
+import { bekleyenSayisi } from "@/lib/istek";
+import { AJANS, menuKur, type Baglanti } from "@/lib/menu";
 import { oturum } from "@/lib/oturum";
+import { uretimVar } from "@/lib/uretim";
 
 export const dynamic = "force-dynamic";
 
 /** Ajans ekranı kendi başına bir sayfadır: üç boyutlu sahne bütün pencereyi kullanır. Burada yalnız iskelet var, içerik girişle okunan veriden gelir. */
-const SAYFA = `<!DOCTYPE html>
+const sayfa = (sekmeler: string, menu: string) => `<!DOCTYPE html>
 <html lang="tr">
 <head>
 <meta charset="utf-8">
@@ -16,18 +19,17 @@ const SAYFA = `<!DOCTYPE html>
 <link rel="icon" href="/icon-192.png"><link rel="apple-touch-icon" href="/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="/ajans/stil.css">
+<link rel="stylesheet" href="/ajans/ust.css"><link rel="stylesheet" href="/ajans/stil.css">
 </head>
 <body>
 <header class="ust">
   <div class="ust-ic">
-    <a class="ad" href="/panel" aria-label="Kanalmatik paneline dön"><svg aria-hidden="true" width="32" height="20" viewBox="0 0 32 20"><rect width="28" height="20" rx="6" fill="#07190f"/><rect x="29.5" y="6.5" width="2.5" height="7" rx="1.25" fill="#07190f"/><rect x="4" y="4" width="5.5" height="12" rx="2" fill="#00ee7b"/><rect x="11.2" y="4" width="5.5" height="12" rx="2" fill="#00ee7b"/></svg><span>Kanalmatik</span></a>
+    <a class="ad kisa" href="/panel/ajans" aria-label="Kanalmatik Ajans"><svg aria-hidden="true" width="32" height="20" viewBox="0 0 32 20"><rect width="28" height="20" rx="6" fill="#07190f"/><rect x="29.5" y="6.5" width="2.5" height="7" rx="1.25" fill="#07190f"/><rect x="4" y="4" width="5.5" height="12" rx="2" fill="#00ee7b"/><rect x="11.2" y="4" width="5.5" height="12" rx="2" fill="#00ee7b"/></svg><span>Kanalmatik</span></a>
     <nav class="sekmeler" aria-label="Görünüm">
-      <a href="#sahne" aria-current="page">Ajans</a>
-      <a href="#akis">Akış</a>
-      <a href="#kaynaklar">Kaynaklar</a>
+      ${sekmeler}
     </nav>
     <button id="kayitBtn" class="kayit" type="button" title="Son kaydı şimdi getir"><i></i><span id="kayitYazi">Kayıt okunuyor</span></button>
+    ${menu}
   </div>
 </header>
 <main id="ana">
@@ -79,8 +81,20 @@ const SAYFA = `<!DOCTYPE html>
 </body>
 </html>`;
 
+const bag = (b: Baglanti, sinif = "") => {
+  const yol = b.yol.startsWith(AJANS) ? b.yol.slice(AJANS.length) || "#sahne" : b.yol;
+  return `<a href="${yol}"${sinif && ` class="${sinif}"`}${yol === "#sahne" ? ' aria-current="page"' : ""}>${b.ad}${b.sayi ? `<span class="ust-sayi">${b.sayi}</span>` : ""}</a>`;
+};
+
 export async function GET() {
-  const { profil } = await oturum();
+  const { profil, alan } = await oturum();
   if (!profil?.yonetici) redirect("/panel");
-  return new Response(SAYFA, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
+  const [bekleyen, uretim] = await Promise.all([bekleyenSayisi(), alan ? uretimVar(alan.id) : false]);
+  const { ust, diger } = menuKur({ admin: true, uretim, ...bekleyen }), toplam = bekleyen.onay + bekleyen.hazir;
+  const panel = ust.filter((b) => !b.yol.startsWith(AJANS));
+  const html = sayfa(
+    [...ust.filter((b) => b.yol.startsWith(AJANS)).map((b) => bag(b)), ...panel.map((b) => bag(b, "gizlenir"))].join("\n      "),
+    `<details class="ust-menu"><summary aria-label="Menü${toplam ? `, ${toplam} karar bekliyor` : ""}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11"/></svg><span class="yz">Menü</span>${toplam ? `<span class="ust-sayi">${toplam}</span>` : ""}</summary><div class="ust-acilan"><div class="ust-dar">${panel.map((b) => bag(b)).join("")}</div>${diger.map((b) => bag(b)).join("")}</div></details>`,
+  );
+  return new Response(html, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
 }

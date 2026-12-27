@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { DILLER, EN_COK_BEKLEYEN, IS_SUTUNLARI, krediTopla, markaSema, onayBekleyen, type Is } from "@/lib/istek";
+import { DILLER, EN_COK_BEKLEYEN, IS_SUTUNLARI, krediTopla, markaSema, bekleyenSayisi, type Is } from "@/lib/istek";
 import { ajanDogrula } from "@/lib/mcp";
 import { olayYaz } from "@/lib/senk";
 import { yoneticiIstemci } from "@/lib/supabase/admin";
@@ -18,7 +18,7 @@ export async function GET(istek: Request) {
   const [{ data: alanlar, error }, { data: isler, error: e2 }, bekleyen] = await Promise.all([
     db.from("uretim").select("calisma_alani, marka, calisma_alanlari(ad)"),
     db.from("isler").select(IS_SUTUNLARI).in("durum", ACIK_IS).order("onay_zamani"),
-    onayBekleyen(),
+    bekleyenSayisi().then((b) => b.onay),
   ]);
   if (error || e2) return cevapla({ hata: "Veritabanı okunamadı" }, 500);
   const ids = (isler || []).map((i) => i.id);

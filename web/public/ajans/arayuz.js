@@ -317,6 +317,8 @@
     if (s === 'akis') akisCiz(); if (s === 'kaynaklar') kaynaklarCiz(); if (sahneVar) { Sahne.durdur(s !== 'sahne'); if (s === 'sahne') Sahne.boyut(); } if (s !== 'sahne' && D.takip) takipBitir(true), panelCiz(true); if (dar.matches && !D.takip) halYap('kapali');
   }
   addEventListener('hashchange', sekmeYap);
+  const ustMenu = document.querySelector('.ust-menu'); // dışına basınca ya da Escape ile kapanır
+  addEventListener('pointerdown', (e) => { if (ustMenu && !ustMenu.contains(e.target)) ustMenu.open = false; }); addEventListener('keydown', (e) => { if (ustMenu && e.key === 'Escape') ustMenu.open = false; });
 
   /* ---------- Başlangıç ---------- */
   let sahneVar = false;
