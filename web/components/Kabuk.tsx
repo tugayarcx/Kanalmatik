@@ -24,7 +24,7 @@ export async function Kabuk({ children }: { children: ReactNode }) {
   const [bekleyen, uretim] = await Promise.all([admin ? bekleyenSayisi() : undefined, alan ? uretimVar(alan.id) : false]);
   const { ust, diger } = alan || admin ? menuKur({ admin, uretim, ...bekleyen }) : { ust: [], diger: [] };
   return (
-    <Iskelet ev={admin ? AJANS : "/panel"} ust={ust} diger={diger} alt={<>
+    <Iskelet ev={admin ? AJANS : "/panel"} ust={ust.filter((b) => !b.yol.includes("#"))} diger={diger} alt={<>
       <div className="ben-kim"><b>{profil?.ad || profil?.email}</b>{alanlar.length === 1 && <span className="soluk kucuk">{alan?.ad}</span>}</div>
       {admin && alan && <Link className="yazi-dugme" href="/panel/baslangic">Yeni alan aç</Link>}
       <form action={cikis}><button className="yazi-dugme" type="submit">Çıkış yap</button></form>

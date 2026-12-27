@@ -24,7 +24,7 @@ export function Acilis() {
         <section className="on">
           <h1>Kanalların kaç&nbsp;gün daha dolu?</h1>
           <div>
-            <p>Kanalmatik, Instagram ve YouTube hesaplarında hazır bekleyen içeriğin kaç gün yettiğini gösterir.</p>
+            <p>Olur, Instagram ve YouTube hesaplarında hazır bekleyen içeriğin kaç gün yettiğini gösterir.</p>
             <Link className="dugme buyukce" href="/giris?kayit=1">Hesap aç</Link>
           </div>
           <BuyukPil gunler={gunler} />

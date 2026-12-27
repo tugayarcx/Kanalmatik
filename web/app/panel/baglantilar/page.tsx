@@ -19,7 +19,7 @@ export default async function Baglantilar() {
       <section className="kart yigin">
         <h2>Hesapları bağla</h2>
         <p className="soluk">
-          Kanalmatik paylaşımları <a href="https://relay-panel-two.vercel.app" target="_blank" rel="noopener">Relay</a> üzerinden okur ve planlar.
+          Olur paylaşımları <a href="https://relay-panel-two.vercel.app" target="_blank" rel="noopener">Relay</a> üzerinden okur ve planlar.
           Instagram ve YouTube girişlerini Relay'de bir kez yaparsın; burada yalnız Relay anahtarını girersin. Relay'de <b>Hesaplar</b> sayfasının altındaki
           <b> Anahtar üret</b> düğmesine bas, <code>relay_</code> ile başlayan anahtarı buraya yapıştır. Anahtar şifrelenerek saklanır, kimseye gösterilmez.
         </p>

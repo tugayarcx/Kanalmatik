@@ -6,7 +6,7 @@ import { istekAdresi } from "@/lib/istekAdresi";
 const guvenliYol = (y: FormDataEntryValue | null) => (typeof y === "string" && y.startsWith("/") && !y.startsWith("//") ? y : "/panel");
 
 const postaHatasi = (e: { code?: string; message: string }) =>
-  e.code === "email_address_not_authorized" ? "Kanalmatik şimdilik davetle açılıyor. Ekibinden davet linki iste."
+  e.code === "email_address_not_authorized" ? "Olur şimdilik davetle açılıyor. Ekibinden davet linki iste."
   : e.code === "over_email_send_rate_limit" ? "Şu an çok fazla e-posta gönderildi. Bir saat sonra yeniden dene."
   : e.message;
 

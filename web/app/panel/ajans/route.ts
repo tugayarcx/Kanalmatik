@@ -11,20 +11,20 @@ const sayfa = (sekmeler: string, menu: string) => `<!DOCTYPE html>
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<title>Ajans | Kanalmatik</title>
+<title>Ajans | Olur</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#ffffff">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon-192.png"><link rel="apple-touch-icon" href="/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Hanken+Grotesk:wght@400..700&display=swap">
 <link rel="stylesheet" href="/ajans/ust.css"><link rel="stylesheet" href="/ajans/stil.css">
 </head>
 <body>
 <header class="ust">
   <div class="ust-ic">
-    <a class="ad kisa" href="/panel/ajans" aria-label="Kanalmatik Ajans"><svg aria-hidden="true" width="32" height="20" viewBox="0 0 32 20"><rect width="28" height="20" rx="6" fill="#07190f"/><rect x="29.5" y="6.5" width="2.5" height="7" rx="1.25" fill="#07190f"/><rect x="4" y="4" width="5.5" height="12" rx="2" fill="#00ee7b"/><rect x="11.2" y="4" width="5.5" height="12" rx="2" fill="#00ee7b"/></svg><span>Kanalmatik</span></a>
+    <a class="ad kisa" href="/panel/ajans" aria-label="Olur Ajans"><svg aria-hidden="true" width="70" height="32" viewBox="0 -68 474 216" style="fill:none;stroke-linecap:round;stroke-linejoin:round"><defs><linearGradient id="olur-g" gradientUnits="userSpaceOnUse" x1="14" y1="0" x2="462" y2="0"><stop offset="0" stop-color="#ff7419"/><stop offset=".34" stop-color="#f0560f"/><stop offset=".64" stop-color="#d8261e"/><stop offset="1" stop-color="#ff7419"/></linearGradient></defs><path d="M291.5 56.5C281.5 82.5 279.5 104.5 293.5 108.5C327.5 114.5 381.5 8.5 461.5 -43.5" stroke="url(#olur-g)" stroke-width="14"/><path d="M18 132C96 120 214 116 340 126C290 126 236 130 196 137" stroke="url(#olur-g)" stroke-width="11.2"/><path d="M58 46C34 34 12 56 14 80C16 104 50 106 62 82C70 62 60 44 46 48C58 66 92 60 110 34C130 4 138 -40 122 -46C104 -50 98 20 102 62C105 94 120 104 136 94C152 82 158 62 162 44C155 68 152 98 170 100C190 101 204 72 210 44C203 70 202 100 218 100C236 98 246 66 252 38C254 50 268 54 282 48C272 74 270 96 284 100C318 106 372 0 452 -52" stroke="#14213d" stroke-width="14"/></svg></a>
     <nav class="sekmeler" aria-label="Görünüm">
       ${sekmeler}
     </nav>

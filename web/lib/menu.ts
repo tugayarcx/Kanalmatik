@@ -4,20 +4,23 @@ export type MenuDurumu = { admin?: boolean; uretim?: boolean; onay?: number; haz
 
 export const AJANS = "/panel/ajans";
 export const SOHBET = "/panel/sohbet";
+export const ANA = "/panel/ana";
 
 export function menuKur({ admin, uretim, onay = 0, hazir = 0 }: MenuDurumu): { ust: Baglanti[]; diger: Baglanti[] } {
-  const sohbet = { yol: admin ? SOHBET : "/panel", ad: "Sohbet", sayi: hazir };
+  const ana = { yol: admin ? ANA : "/panel", ad: "Ana ekran" };
   return {
     ust: [
-      ...(admin ? [{ yol: AJANS, ad: "Ajans" }, { yol: AJANS + "#akis", ad: "Akış" }, { yol: AJANS + "#kaynaklar", ad: "Kaynaklar" }] : [sohbet]),
-      { yol: "/panel/hesaplar", ad: "Hesaplar" },
+      ...(admin ? [{ yol: AJANS, ad: "Ajans" }, { yol: AJANS + "#akis", ad: "Akış" }, { yol: AJANS + "#kaynaklar", ad: "Kaynaklar" }] : []),
+      ana,
+      { yol: "/panel/videolar", ad: "Videolar" },
       { yol: "/panel/takvim", ad: "Takvim" },
-      ...(uretim ? [{ yol: "/panel/uretim", ad: "Üretim" }] : []),
+      { yol: "/panel/hesaplar", ad: "Hesaplar" },
       { yol: "/panel/istekler", ad: "İstekler" },
     ],
     diger: [
-      ...(admin ? [sohbet, { yol: "/admin", ad: "Yönetim", sayi: onay }] : []),
-      ...(uretim ? [{ yol: "/panel/konular", ad: "Konular" }, { yol: "/panel/ajan", ad: "Ajan kuralları" }] : []),
+      ...(admin ? [{ yol: "/admin", ad: "Panel", sayi: onay }] : []),
+      { yol: SOHBET, ad: "Sohbet", sayi: hazir },
+      ...(uretim ? [{ yol: "/panel/uretim", ad: "Üretim" }, { yol: "/panel/konular", ad: "Konular" }, { yol: "/panel/ajan", ad: "Ajan kuralları" }] : []),
       { yol: "/panel/marka", ad: "Marka" },
       { yol: "/panel/baglantilar", ad: "Bağlantılar" },
       { yol: "/panel/ekip", ad: "Ekip" },

@@ -1,22 +1,22 @@
 /* Üst satır ve menü. Ajans sayfası ile panelin bütün sayfaları aynı dosyayı kullanır. */
-.ust { --u-yazi: #07190f; --u-soluk: #45594e; --u-ciz: #e0e9e4; --u-acik: #f3f8f5; --u-neon: #00ee7b; display: flex; align-items: center; flex: none; height: 48px; padding: 0 12px 0 20px; background: #fff; border-bottom: 1px solid var(--u-ciz); position: relative; z-index: 6; }
-.ust-ic { flex: 1; display: flex; align-items: center; gap: 22px; height: 100%; min-width: 0; }
-.ust .ad { display: flex; align-items: center; gap: 9px; min-height: 44px; color: inherit; text-decoration: none; font-weight: 650; font-size: 16px; letter-spacing: -.01em; white-space: nowrap; }
-.ust .sekmeler { display: flex; height: 100%; gap: 2px; min-width: 0; align-self: stretch; }
-.ust .sekmeler a { display: flex; align-items: center; padding: 0 12px; font-size: 15px; font-weight: 500; color: var(--u-soluk); text-decoration: none; position: relative; white-space: nowrap; }
-.ust .sekmeler a::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: -1px; height: 3px; border-radius: 3px 3px 0 0; background: var(--u-neon); transform: scaleX(0); transition: transform .25s; }
-.ust .sekmeler a:hover { color: var(--u-yazi); } .ust .sekmeler a[aria-current] { color: var(--u-yazi); font-weight: 600; } .ust .sekmeler a[aria-current]::after { transform: none; }
+.ust { --u-yazi: #14213d; --u-soluk: #4a5570; --u-ciz: #e9ebf0; --u-acik: #f1f3f8; display: flex; align-items: center; flex: none; height: 64px; padding: 0 24px 0 32px; background: #fff; color: var(--u-yazi); font-family: "Hanken Grotesk", "Segoe UI", system-ui, sans-serif; position: relative; z-index: 6; }
+.ust-ic { flex: 1; display: flex; align-items: center; gap: 24px; height: 100%; min-width: 0; }
+.ust .ad { display: flex; align-items: center; min-height: 44px; flex: none; }
+.ust .ad svg { display: block; }
+.ust .sekmeler { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.ust .sekmeler a { display: flex; align-items: center; min-height: 40px; padding: 0 16px; border-radius: 99px; font-size: 15px; font-weight: 500; color: var(--u-soluk); text-decoration: none; white-space: nowrap; }
+.ust .sekmeler a:hover { color: var(--u-yazi); } .ust .sekmeler a[aria-current] { color: var(--u-yazi); background: var(--u-acik); }
 .ust-menu { margin-left: auto; position: relative; flex: none; } .kayit:not([hidden]) + .ust-menu { margin-left: 0; }
-.ust-menu > summary { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px; border: 1px solid var(--u-ciz); border-radius: 99px; font-size: 15px; font-weight: 550; cursor: pointer; list-style: none; white-space: nowrap; } .ust-menu > summary::-webkit-details-marker { display: none; }
-.ust-menu > summary:hover, .ust-menu[open] > summary { background: var(--u-acik); }
-.ust-menu > summary svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
-.ust-sayi { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 99px; background: #ff5a36; color: #2b0d05; font-size: 13px; line-height: 20px; font-weight: 650; text-align: center; }
-.ust-acilan { position: absolute; right: 0; top: calc(100% + 8px); width: 264px; max-width: calc(100vw - 24px); max-height: calc(100dvh - 72px); overflow-y: auto; padding: 8px; background: #fff; border: 1px solid var(--u-ciz); border-radius: 18px; box-shadow: 0 18px 50px #04150c26; }
-.ust-acilan > a, .ust-acilan > .ust-dar > a { display: flex; align-items: center; justify-content: space-between; min-height: 42px; padding: 0 12px; border-radius: 12px; color: var(--u-yazi); text-decoration: none; font-size: 15px; font-weight: 500; }
-.ust-acilan a:hover { background: var(--u-acik); } .ust-acilan a[aria-current] { background: #e8f3ed; font-weight: 600; }
+.ust-menu > summary { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px; border-radius: 99px; background: var(--u-acik); font-size: 15px; font-weight: 500; cursor: pointer; list-style: none; white-space: nowrap; } .ust-menu > summary::-webkit-details-marker { display: none; }
+.ust-menu > summary:hover, .ust-menu[open] > summary { background: #e4e8f1; }
+.ust-menu > summary svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+.ust-sayi { min-width: 20px; height: 20px; padding: 0 6px; margin-left: 6px; border-radius: 99px; background: #d8401a; color: #fff; font-size: 13px; line-height: 20px; font-weight: 600; text-align: center; }
+.ust-acilan { position: absolute; right: 0; top: calc(100% + 8px); width: 264px; max-width: calc(100vw - 24px); max-height: calc(100dvh - 88px); overflow-y: auto; padding: 8px; background: #fff; border: 1px solid var(--u-ciz); border-radius: 22px; box-shadow: 0 18px 50px #14213d26; }
+.ust-acilan > a, .ust-acilan > .ust-dar > a { display: flex; align-items: center; justify-content: space-between; min-height: 42px; padding: 0 14px; border-radius: 14px; color: var(--u-yazi); text-decoration: none; font-size: 15px; font-weight: 500; }
+.ust-acilan a:hover, .ust-acilan a[aria-current] { background: var(--u-acik); }
 .ust-dar { display: none; }
-@media (max-width: 1099px) { .ust .sekmeler a.gizlenir { display: none; } .ust-dar { display: block; border-bottom: 1px solid var(--u-ciz); padding-bottom: 6px; margin-bottom: 6px; } }
+@media (max-width: 1199px) { .ust .sekmeler a.gizlenir { display: none; } .ust-dar { display: block; border-bottom: 1px solid var(--u-ciz); padding-bottom: 6px; margin-bottom: 6px; } }
 @media (max-width: 899px) {
-  .ust { padding: 0 8px 0 6px; } .ust-ic { gap: 4px; } .ust .ad { padding: 0 8px; } .ust .ad.kisa span, .ust .kayit { display: none; } .ust .sekmeler a { padding: 0 10px; font-size: 16px; } .ust .sekmeler a::after { left: 10px; right: 10px; }
-  .ust .ust-menu { margin-left: auto; } .ust-menu > summary { height: 40px; padding: 0 12px; } .ust-menu > summary .yz { display: none; } .ust-acilan > a, .ust-acilan > .ust-dar > a { min-height: 46px; font-size: 16px; }
+  .ust { padding: 0 12px 0 16px; } .ust-ic { gap: 6px; } .ust .ad svg { width: 60px; height: auto; } .ust .kayit { display: none; } .ust .sekmeler a { padding: 0 12px; } .ust .sekmeler:has(a:nth-child(3):not(.gizlenir)) { gap: 0; } .ust .sekmeler:has(a:nth-child(3):not(.gizlenir)) a { padding: 0 8px; font-size: 14px; }
+  .ust .ust-menu { margin-left: auto; } .ust-menu > summary { padding: 0 12px; } .ust-menu > summary .yz { display: none; } .ust-acilan > a, .ust-acilan > .ust-dar > a { min-height: 46px; font-size: 16px; }
 }
