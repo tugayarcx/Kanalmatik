@@ -1,13 +1,18 @@
 import { Logo } from "@/components/Logo";
 import { GirisFormu } from "./GirisFormu";
 
-export default async function GirisSayfasi({ searchParams }: { searchParams: Promise<{ sonra?: string; kayit?: string }> }) {
+const UYARI: Record<string, string> = {
+  link: "Bu linkin süresi dolmuş ya da daha önce kullanılmış. Yeni bir link iste.",
+  google: "Google ile giriş tamamlanamadı. Yeniden dene.",
+};
+
+export default async function GirisSayfasi({ searchParams }: { searchParams: Promise<{ sonra?: string; kayit?: string; hata?: string }> }) {
   const s = await searchParams;
   return (
     <div className="orta">
       <div className="kart yigin">
         <Logo />
-        <GirisFormu sonra={s.sonra || "/panel"} kayit={!!s.kayit} />
+        <GirisFormu sonra={s.sonra || "/panel"} kayit={!!s.kayit} google={process.env.GOOGLE_GIRIS === "1"} uyari={s.hata ? UYARI[s.hata] : undefined} />
       </div>
     </div>
   );

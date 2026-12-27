@@ -118,6 +118,7 @@ input[type=time],input[type=date]{background:#fff;border:1px solid var(--kenar);
 .sekme{display:flex;gap:4px;margin-bottom:12px;background:var(--bos);border-radius:99px;padding:4px}
 .sekme button{flex:1;border:0;background:transparent;border-radius:99px;padding:8px 4px;cursor:pointer;color:var(--soluk);white-space:nowrap}
 .sekme button[aria-pressed="true"]{background:var(--alan);color:var(--yazi);font-weight:600}
+.yazi-dugme{border:0;background:transparent;padding:6px;color:var(--soluk);text-decoration:underline;text-underline-offset:3px;cursor:pointer;align-self:center}
 details summary{cursor:pointer;font-weight:600}
 
 .kart>form.yigin,.kart>p{max-width:680px}

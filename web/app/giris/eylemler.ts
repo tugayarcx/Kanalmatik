@@ -1,7 +1,7 @@
 "use server";
 import { redirect } from "next/navigation";
 import { sunucuIstemci } from "@/lib/supabase/server";
-import { siteAdresi } from "@/lib/ayar";
+import { istekAdresi } from "@/lib/istekAdresi";
 
 const guvenliYol = (y: FormDataEntryValue | null) => (typeof y === "string" && y.startsWith("/") && !y.startsWith("//") ? y : "/panel");
 
@@ -19,7 +19,7 @@ export async function girisYap(_: unknown, f: FormData) {
 
 export async function kayitOl(_: unknown, f: FormData) {
   const db = await sunucuIstemci();
-  const site = siteAdresi();
+  const site = await istekAdresi();
   const sifre = String(f.get("sifre"));
   if (sifre.length < 8) return { hata: "Şifre en az 8 karakter olmalı." };
   const { data, error } = await db.auth.signUp({
@@ -34,13 +34,33 @@ export async function kayitOl(_: unknown, f: FormData) {
 
 export async function sihirliLink(_: unknown, f: FormData) {
   const db = await sunucuIstemci();
-  const site = siteAdresi();
+  const site = await istekAdresi();
   const { error } = await db.auth.signInWithOtp({
     email: String(f.get("email")),
     options: { emailRedirectTo: `${site}/auth/callback?sonra=${encodeURIComponent(guvenliYol(f.get("sonra")))}` },
   });
   if (error) return { hata: postaHatasi(error) };
   return { bilgi: "Giriş linki e-postanıza gönderildi." };
+}
+
+/** Şifre yenileme linki. Hesabın olup olmadığını belli etmemek için cevap her zaman aynıdır. */
+export async function sifremiUnuttum(_: unknown, f: FormData) {
+  const db = await sunucuIstemci();
+  const { error } = await db.auth.resetPasswordForEmail(String(f.get("email")), {
+    redirectTo: `${await istekAdresi()}/auth/callback?sonra=${encodeURIComponent("/sifre")}`,
+  });
+  if (error) return { hata: postaHatasi(error) };
+  return { bilgi: "Bu e-postayla bir hesap varsa şifre yenileme linki gönderildi. Gelen kutunda yoksa gereksiz postalara da bak." };
+}
+
+/** Google düğmesi yalnız GOOGLE_GIRIS=1 iken görünür; sağlayıcı Supabase'de açılmadan bu değişkeni ekleme. */
+export async function googleIleGir(f: FormData) {
+  const db = await sunucuIstemci();
+  const { data, error } = await db.auth.signInWithOAuth({
+    provider: "google",
+    options: { redirectTo: `${await istekAdresi()}/auth/callback?sonra=${encodeURIComponent(guvenliYol(f.get("sonra")))}` },
+  });
+  redirect(error || !data.url ? "/giris?hata=google" : data.url);
 }
 
 export async function cikis() {
