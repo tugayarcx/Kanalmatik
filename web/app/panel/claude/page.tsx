@@ -14,7 +14,7 @@ export default async function Claude() {
       <section className="kart yigin">
         <h2>Claude'a bağla</h2>
         <p className="soluk">
-          Kanalmatik bir MCP sunucusudur. Claude'a eklediğinde Claude bu çalışma alanının hesaplarını, pillerini ve takvimini okur;
+          Olur bir MCP sunucusudur. Claude'a eklediğinde Claude bu çalışma alanının hesaplarını, pillerini ve takvimini okur;
           planlama izni verdiysen Relay'e yeni paylaşım da planlar. Önce aşağıdan bir anahtar üret, sonra adresini Claude'a ekle.
         </p>
         <ol className="yigin" style={{ paddingLeft: 18, margin: 0 }}>

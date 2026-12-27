@@ -12,12 +12,12 @@ type Oturum = Awaited<ReturnType<typeof oturum>>;
 
 const GUN = ["Paz", "Pzt", "Sal", "Çar", "Per", "Cum", "Cmt"];
 const sade = (s: string) => s.toLocaleLowerCase("tr").replaceAll("ı", "i").trim();
-const markaBul = (kanal: string) => (Object.keys(MARKA) as Marka[]).find((m) => sade(MARKA[m]) === sade(kanal));
+export const markaBul = (kanal: string) => (Object.keys(MARKA) as Marka[]).find((m) => sade(MARKA[m]) === sade(kanal));
 export const gunYaz = (iso: string) => new Date(iso.slice(0, 10) + "T12:00:00Z").toLocaleDateString("tr-TR", { day: "numeric", month: "long", weekday: "long", timeZone: "UTC" });
 const dilYaz = (l: string[]) => l.map((d) => DILLER[d as keyof typeof DILLER] ?? d).join(", ");
 
 /** Üyesi olunan bütün alanların durumu. Sohbet tek ekrandır: alan seçtirmez. */
-async function alanlariOku(o: Oturum) {
+export async function alanlariOku(o: Oturum) {
   return Promise.all(o.alanlar.map(async (alan) => {
     const [tazeleniyor, d, u, { data: isler }] = await Promise.all([
       arkadaTazele(alan.id, 10), alanDurumu(o.db, alan.id), uretimDurumu(alan.id),

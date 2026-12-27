@@ -1,15 +1,17 @@
-# Kanalmatik (çok kullanıcılı sürüm)
+# Olur (eski adıyla Kanalmatik, çok kullanıcılı sürüm)
 
 Instagram Reels ve YouTube Shorts hesaplarının içerik pilini izleyen, ekipçe kullanılan ve Claude'a bağlanan web uygulaması.
 Next.js 16 (Vercel) + Supabase (giriş, veritabanı, RLS). Paylaşım servisi olarak Relay kullanılır.
 
 ## Neler var
 - **Giriş:** e-posta + şifre ya da e-posta linki (Supabase Auth). İlk kayıt olan kişi platform yöneticisi olur.
-- **Sohbet (/panel/sohbet):** üyenin ilk sayfası, platform yöneticisinde menüde. Karar bekleyen video ve istekler, hesapların günü ve haftanın planı tek ekranda. `ANTHROPIC_API_KEY` tanımlıysa platform yöneticisi serbest yazabilir: Claude video isteğini taslak olarak yazar, üretime yalnız düğmeyle girer.
+- **Ana ekran (/panel, yöneticide /panel/ana):** üyenin kendi markalarının üretim bandı, olur bekleyen videolar, sıradakiler ve kaç gün hazır olduğu. **Videolar (/panel/videolar):** duruma göre süzülür, dokununca açılır. Olur ve Düzelt yalnız platform yöneticisindedir; ajansın onay kapısı ve Müdür notu üyeye hiç gönderilmez (`lib/olur.ts`, `components/olur/`).
+- **Görünüm:** Hanken Grotesk, lacivert ve kum; turuncu yalnız "olur" içindir. Renkler `app/globals.css` başında, üst satır `public/ajans/ust.css` içinde. Bant çizimi `lib/bantCizim.ts`, üretilmiş dosyadır.
+- **Sohbet (/panel/sohbet):** menüde. Karar bekleyen video ve istekler, hesapların günü ve haftanın planı tek ekranda. `ANTHROPIC_API_KEY` tanımlıysa platform yöneticisi serbest yazabilir: Claude video isteğini taslak olarak yazar, üretime yalnız düğmeyle girer.
 - **Çalışma alanı:** her marka/müşteri ayrı alan. Roller: sahip, yönetici, üye. Davet linkiyle ekip.
 - **Bağlantılar:** Relay anahtarı (AES-256-GCM ile şifreli saklanır). Kanallar, diller ve bağlı IG/YT hesapları otomatik gelir.
 - **Hesaplar:** her hesap için yatay pil (bugünden itibaren kesintisiz planlı gün), boş günler, hatalar. Takvim: 14 gün.
-- **Yönetim (/admin):** bütün kullanıcılar, çalışma alanları, bağlantı hataları, son olaylar; yönetici yetkisi verme.
+- **Panel (/admin):** bütün kullanıcılar ve son girişleri, markasız kayıtlar, markalar ve kredileri, bağlantı hataları, son olaylar; yönetici yetkisi verme.
 - **Claude (MCP):** `/api/mcp` adresinde MCP sunucusu. Kişisel `km_…` anahtarı ile. Araçlar: `hesaplari_listele`, `takvimi_getir`, `esitle`;
   planlama izinli anahtarda ayrıca `yukleme_linki_al`, `paylasim_planla` (aynı güne çift paylaşım koruması), `paylasim_sil`.
 - **Girişsiz görüntüleme:** Ayarlar'dan açılan tek çalışma alanının hesapları ve takvimi `/` ve `/takvim` adresinde herkese görünür, değiştirilemez (`0002_herkese_acik.sql`).

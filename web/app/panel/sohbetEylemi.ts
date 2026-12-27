@@ -15,7 +15,7 @@ const GUNLUK_SINIR = 100; // kişi başına; ücret kaçağına karşı
 const gecmisSema = z.array(z.object({ ben: z.boolean(), t: z.string().trim().min(1).max(8000) })).min(1).max(24)
   .refine((l) => l[0].ben && l.at(-1)!.ben);
 
-const KURALLAR = `Kanalmatik'in içindeki yardımcısın. Kanalmatik, markaların Instagram Reels ve YouTube Shorts hesaplarında kaç günlük hazır video olduğunu gösterir ve yeni video isteklerini üretime gönderir.
+const KURALLAR = `Olur uygulamasının içindeki yardımcısın. Olur, markaların Instagram Reels ve YouTube Shorts hesaplarında kaç günlük hazır video olduğunu gösterir ve yeni video isteklerini üretime gönderir.
 
 Kiminle konuşuyorsun: site sahibiyle, çoğu zaman telefondan. Türkçe, sade ve kısa yaz: cevap en çok üç cümle. Başlık, liste, uzun çizgi ve İngilizce terim kullanma. Bir sayı ya da tarih söylüyorsan aşağıdaki bilgiden al, orada yoksa bilmediğini söyle.
 

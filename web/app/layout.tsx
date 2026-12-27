@@ -2,8 +2,8 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Kanalmatik",
-  description: "Instagram ve YouTube hesaplarınızın içerik pilini tek ekranda görün, ekibinizle paylaşın, Claude'a bağlayın.",
+  title: "Olur",
+  description: "Instagram ve YouTube hesaplarınızın videolarını tek ekranda izleyin, ekibinizle paylaşın, Claude'a bağlayın.",
   manifest: "/manifest.webmanifest",
   icons: { icon: "/icon-192.png", apple: "/icon-192.png" },
 };
@@ -14,7 +14,7 @@ export default function KokDuzen({ children }: { children: React.ReactNode }) {
     <html lang="tr">
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet" />
+        <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400..700&display=swap" rel="stylesheet" />
       </head>
       <body>{children}</body>
     </html>
