@@ -5,7 +5,7 @@ Next.js 16 (Vercel) + Supabase (giriş, veritabanı, RLS). Paylaşım servisi ol
 
 ## Neler var
 - **Giriş:** e-posta + şifre ya da e-posta linki (Supabase Auth). İlk kayıt olan kişi platform yöneticisi olur.
-- **Sohbet:** panelin ilk sayfası. Karar bekleyen video ve istekler, hesapların günü ve haftanın planı tek ekranda. `ANTHROPIC_API_KEY` tanımlıysa platform yöneticisi serbest yazabilir: Claude video isteğini taslak olarak yazar, üretime yalnız düğmeyle girer.
+- **Sohbet (/panel/sohbet):** üyenin ilk sayfası, platform yöneticisinde menüde. Karar bekleyen video ve istekler, hesapların günü ve haftanın planı tek ekranda. `ANTHROPIC_API_KEY` tanımlıysa platform yöneticisi serbest yazabilir: Claude video isteğini taslak olarak yazar, üretime yalnız düğmeyle girer.
 - **Çalışma alanı:** her marka/müşteri ayrı alan. Roller: sahip, yönetici, üye. Davet linkiyle ekip.
 - **Bağlantılar:** Relay anahtarı (AES-256-GCM ile şifreli saklanır). Kanallar, diller ve bağlı IG/YT hesapları otomatik gelir.
 - **Hesaplar:** her hesap için yatay pil (bugünden itibaren kesintisiz planlı gün), boş günler, hatalar. Takvim: 14 gün.
@@ -16,7 +16,7 @@ Next.js 16 (Vercel) + Supabase (giriş, veritabanı, RLS). Paylaşım servisi ol
 - **Üretim:** `uretim` satırı olan alanda Üretim, Konular ve Ajan sayfaları açılır. Ajan durumunu `veri.json` olarak yayınlar, seçimleri ve bekleyen revizeleri `/api/uretim/<alan>` adresinden okur (`0003_uretim.sql`).
 - **İstekler ve Marka:** her alan kendi promptlarını yazar; platform yöneticisi kredi sınırıyla onaylamadan ajana verilmez. Ajan `/api/ajan` adresinden (Yönetim'de üretilen anahtarla) onaylı işleri okur, durumu ve harcanan krediyi yazar (`0004_istekler.sql`).
   Aynı adrese `{"islem":"istek","alan":"<alan kimliği>","baslik":"…","prompt":"…","diller":["tr"],"istenen_gun":"YYYY-MM-DD"}` gönderilirse istek **onay bekliyor** olarak eklenir. Anahtar hiçbir isteği onaylayamaz.
-- **Ajans (/panel/ajans):** ajansın izometrik canlı ekranı, yalnız platform yöneticisine. Kodda yalnız çizim vardır (`public/ajans/`); içerik, durum, notlar ve onay bekleyen videolar veritabanından ve herkese kapalı depodan gelir (`0007_ajans.sql`). Ajan `/api/ajans` adresinden notları okur, ekranı günceller ve cevap yazar; not ya da onay ekleyemez.
+- **Ajans (/panel/ajans):** ajansın izometrik canlı ekranı, yalnız platform yöneticisine; onun ana sayfası burasıdır. Üst satır ve menü (`public/ajans/ust.css`, `lib/menu.ts`) bütün sayfalarda ortaktır. Kodda yalnız çizim vardır (`public/ajans/`); içerik, durum, notlar ve onay bekleyen videolar veritabanından ve herkese kapalı depodan gelir (`0007_ajans.sql`). Ajan `/api/ajans` adresinden notları okur, ekranı günceller ve cevap yazar; not ya da onay ekleyemez.
 - **Eşitleme:** panel açılınca 10 dakikadan eski veriler tazelenir; Vercel Cron günde bir kez hepsini eşitler.
 
 ## Kurulum

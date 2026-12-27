@@ -42,12 +42,13 @@ export const krediTopla = (l: { is_id: string | null; calisma_alani: string; kre
   return (id: string) => t.get(id) ?? BOS;
 };
 
-/** Onay bekleyen istek + marka değişikliği sayısı. Yalnız platform yöneticisine gösterilir. */
-export async function onayBekleyen() {
+/** Platform yöneticisinin kararını bekleyenler. `onay`: istek ve marka değişikliği (Yönetim). `hazir`: izlenecek hazır video (Sohbet). */
+export async function bekleyenSayisi() {
   const db = yoneticiIstemci();
-  const [a, b] = await Promise.all([
+  const [a, b, c] = await Promise.all([
     db.from("isler").select("id", { count: "exact", head: true }).eq("durum", "bekliyor"),
     db.from("uretim").select("calisma_alani", { count: "exact", head: true }).not("marka_taslak", "is", null),
+    db.from("isler").select("id", { count: "exact", head: true }).eq("durum", "hazir").not("onizleme", "is", null).is("yayin_onayi", null).is("duzeltme", null),
   ]);
-  return (a.count ?? 0) + (b.count ?? 0);
+  return { onay: (a.count ?? 0) + (b.count ?? 0), hazir: c.count ?? 0 };
 }

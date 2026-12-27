@@ -13,14 +13,7 @@ button, textarea { font: inherit; color: inherit; } button { cursor: pointer; ba
 :focus-visible { outline: 3px solid #07190f; outline-offset: 2px; }
 svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
-/* ---------- Üst satır ---------- */
-.ust { display: flex; align-items: center; flex: none; height: 48px; padding: 0 12px 0 20px; background: #fff; border-bottom: 1px solid var(--ciz); position: relative; z-index: 6; }
-.ust-ic { flex: 1; display: flex; align-items: center; gap: 22px; height: 100%; }
-.ad { display: flex; align-items: center; gap: 9px; min-height: 44px; color: inherit; text-decoration: none; font-weight: 650; font-size: 16px; letter-spacing: -.01em; white-space: nowrap; }
-.sekmeler { display: flex; height: 100%; gap: 2px; }
-.sekmeler a { display: flex; align-items: center; padding: 0 12px; font-size: 15px; font-weight: 500; color: var(--mur2); text-decoration: none; position: relative; white-space: nowrap; }
-.sekmeler a::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: -1px; height: 3px; border-radius: 3px 3px 0 0; background: var(--neon); transform: scaleX(0); transition: transform .25s; }
-.sekmeler a:hover { color: var(--mur); } .sekmeler a[aria-current] { color: var(--mur); font-weight: 600; } .sekmeler a[aria-current]::after { transform: none; }
+/* ---------- Kayıt düğmesi (üst satır: ust.css) ---------- */
 .kayit { margin-left: auto; display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px; border-radius: 99px; font-size: 14px; color: var(--mur2); white-space: nowrap; }
 .kayit:hover { background: var(--acik); color: var(--mur); } .kayit i { width: 8px; height: 8px; border-radius: 9px; background: #b9c8c0; }
 .kayit[data-hal=canli] i { background: var(--neon); box-shadow: 0 0 0 4px #00ee7b33; } .kayit[data-hal=okuyor] i { background: var(--sari); }
@@ -149,7 +142,6 @@ dialog { border: 0; padding: 0; border-radius: 24px; background: #fff; color: in
 /* ---------- Dar ekran: panel alttan açılan karta döner ---------- */
 @media (max-width: 899px) {
   main { grid-template-columns: minmax(0, 1fr); }
-  .ust { padding: 0 6px 0 6px; } .ust-ic { gap: 4px; } .ad { padding: 0 8px; } .ad span, .ust .kayit { display: none; } .sekmeler a { padding: 0 11px; font-size: 16px; }
   .baslik { left: 16px; top: 12px; max-width: 200px; } .baslik h1 { font-size: 22px; } .baslik p { font-size: 13px; margin-top: 4px; }
   .dipnot { display: none; }
   .alt { left: 0; right: 0; bottom: calc(var(--sh, 92px) + 10px); padding: 0 12px; gap: 8px; transition: bottom .3s, opacity .2s; } .alt .markalar { order: 3; display: none; } .alt .ana { box-shadow: 0 8px 22px #00b76140; } .yakin { top: auto; right: 12px; bottom: calc(var(--sh, 92px) + 10px); transition: bottom .3s; } .yakin button:not(#sigdir) { display: none; } .yakin button { width: 44px; height: 44px; }

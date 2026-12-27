@@ -33,7 +33,7 @@ export default async function Yonetim() {
   const say = <T,>(l: T[] | null, f: (x: T) => boolean) => (l || []).filter(f).length;
   const harcanan = krediTopla(kredi, "calisma_alani"), onay = (isler?.length ?? 0) + (taslaklar?.length ?? 0);
   return (
-    <Kabuk admin onay={onay}>
+    <Kabuk>
         <header className="baslik"><h1>Yönetim</h1></header>
         {onay > 0 && <h2>Onayını bekleyenler</h2>}
         {((isler || []) as Is[]).map((i) => (

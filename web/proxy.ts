@@ -17,14 +17,22 @@ export async function proxy(istek: NextRequest) {
   });
   const { data } = await supabase.auth.getUser();
   const yol = istek.nextUrl.pathname;
+  const git = (hedef: string) => {
+    const u = istek.nextUrl.clone();
+    u.pathname = hedef;
+    const y = NextResponse.redirect(u);
+    for (const c of yanit.cookies.getAll()) y.cookies.set(c);
+    return y;
+  };
   // Hesaplar, takvim, üretim ve konuların girişsiz sürümü var. Girişli kişi panele, girişsiz kişi açık sayfaya gider.
   const ortak = /^(\/panel)?(\/takvim|\/uretim(?:\/[\w-]+)?|\/konular)?\/?$/.exec(yol);
+  // Platform yöneticisinin ana sayfası ajans ekranıdır.
+  if (data.user && (yol === "/" || yol === "/panel")) {
+    const { data: p } = await supabase.from("profiller").select("yonetici").eq("id", data.user.id).maybeSingle();
+    if (p?.yonetici) return git("/panel/ajans");
+  }
   if (ortak && !!data.user !== !!ortak[1]) {
-    const u = istek.nextUrl.clone();
-    u.pathname = (data.user ? "/panel" : "") + (ortak[2] ?? "") || "/";
-    const git = NextResponse.redirect(u);
-    for (const c of yanit.cookies.getAll()) git.cookies.set(c);
-    return git;
+    return git((data.user ? "/panel" : "") + (ortak[2] ?? "") || "/");
   }
   if (!data.user && (yol.startsWith("/panel") || yol.startsWith("/admin"))) {
     const u = istek.nextUrl.clone();

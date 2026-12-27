@@ -118,7 +118,7 @@ export function Sohbet({ veri, tazeleniyor }: { veri: SohbetVerisi; tazeleniyor?
       const z = enAz(veri.hesaplar);
       if (/hesap|durum|kaç gün/.test(q)) { setSekme("hesaplar"); return ekle({ ben: true, t }, { t: z ? `En az içerik ${z.ad} hesabında: ${z.gun} gün.` : "Henüz hesap yok.", goster: "hesaplar" }); }
       if (/hafta|ne çık|takvim/.test(q)) { setSekme("hafta"); return ekle({ ben: true, t }, { t: "Önümüzdeki 7 gün. Resme basınca video açılır, boş kutular boş gün.", goster: "hafta" }); }
-      return ekle({ ben: true, t }, { t: "Şu an yalnız düğmelerdeki sorulara cevap verebiliyorum. Video fikrini Menü, Diğer, İstekler sayfasından gönderebilirsin.", hata: true });
+      return ekle({ ben: true, t }, { t: "Şu an yalnız düğmelerdeki sorulara cevap verebiliyorum. Video fikrini İstekler sayfasından gönderebilirsin.", hata: true });
     }
     void sor(t);
   }
