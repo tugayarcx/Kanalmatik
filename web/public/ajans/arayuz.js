@@ -102,7 +102,7 @@
       mudurNotu && mudurNotu.metin && h('div.balon', 0, mudurNotu.metin, h('small', 0, 'Müdür, ' + zamanAd(yerel(new Date(mudurNotu.zaman))))),
       h('div.bekleyen' + (n ? '' : '.yok'), 0, h('b', 0, n), h('strong', 0, n ? 'video onayını bekliyor' : 'Bekleyen video yok'), h('span', 0, bos ? `İlk boş yer: ${marka(bos.m).ad}, ${zamanAd(bos.t)}` : 'Takvimde yakın bir boşluk yok'), n > 0 && h('button.ana', { type: 'button', onclick: () => sec('onay') }, 'İzle ve karar ver')),
       h('section', 0, baslik('Önümüzdeki dolu günler'), pilListe(['mt', 'mh', 'hi', 'gu'])),
-      h('section', 0, baslik('Sıradaki işler'), isListe(isler(5, D.marka && D.marka !== 'ye' ? D.marka : null))),
+      h('section', 0, baslik('Sıradaki işler'), isListe(isler(5, ORNEK[D.marka] ? D.marka : null))),
       h('section', 0, baslik('Notların'), notListe(null, 6)),
       h('section', 0, baslik('Kalan kredi', 'ayrı ayrı yazılır'), krediler()),
       h('div.bugun', 0, h('b', 0, 'Müdür kim?'), ekip('mudur').bugun),
@@ -147,7 +147,7 @@
     return [h('p.oz', 0, e.is),
       e.durum === 'plan' && h('div.gerek', 0, h('b', 0, 'Henüz çalışmıyor. '), e.bugun.replace(/^Yok\. /, '')),
       e.id === 'muhasebe' && h('section', 0, baslik('Kalan kredi', 'ayrı ayrı yazılır'), krediler()),
-      e.id === 'yayin' && h('section', 0, baslik('Dolu günler'), pilListe(D.marka && D.marka !== 'ye' ? [D.marka] : ['mt', 'mh', 'hi', 'gu'])),
+      e.id === 'yayin' && h('section', 0, baslik('Dolu günler'), pilListe(ORNEK[D.marka] ? [D.marka] : ['mt', 'mh', 'hi', 'gu'])),
       e.id === 'denetci' && h('section', 0, baslik('Üç kapısı'), h('ul.isler', 0, AKIS.filter((a) => a.kim).map((a, i) => h('li', 0, h('time', 0, i + 1 + '.'), h('div', 0, a.ad.split(': ')[1][0].toLocaleUpperCase('tr') + a.ad.split(': ')[1].slice(1), h('small', 0, a.is)))))),
       h('section', 0, baslik('Ne alır, kimden?'), hatListe(e.alir)), h('section', 0, baslik('Ne verir, kime?'), hatListe(e.verir)),
       geri.length > 0 && h('section', 0, baslik('İş ne zaman geri döner?'), h('ul.donus.kucuk', 0, geri.map((q) => h('li', 0, cizim(DON), h('span', 0, q.ne))))),
@@ -301,12 +301,12 @@
   /* ---------- Kaynaklar sayfası ---------- */
   const eksik = (d) => ['yok', 'bos', 'elle'].includes(d);
   function kaynaklarCiz() {
-    const ms = MARKALAR.slice(0, 4), t = { bagli: 0, elle: 0, bos: 0, yok: 0 }; KAYNAKLAR.forEach((k) => ms.forEach((m) => { const d = durumOku(k, m.id).d; if (d in t) t[d]++; })); const top = t.bagli + t.elle + t.bos + t.yok, g = $('g-kaynaklar'), genis = g.clientWidth > 700 || !g.clientWidth && innerWidth > 1100;
+    const ms = MARKALAR.filter((m) => !m.bos), t = { bagli: 0, elle: 0, bos: 0, yok: 0 }; KAYNAKLAR.forEach((k) => ms.forEach((m) => { const d = durumOku(k, m.id).d; if (d in t) t[d]++; })); const top = t.bagli + t.elle + t.bos + t.yok, g = $('g-kaynaklar'), genis = g.clientWidth > 700 || !g.clientWidth && innerWidth > 1100;
     const sz = KAYNAKLAR.filter((k) => !D.suz || (genis || !D.marka ? ms : [marka(D.marka)]).some((m) => eksik(durumOku(k, m.id).d))); const hucre = (k, m) => { const v = durumOku(k, m.id), yz = m.bos && v.d === 'bos' ? 'Yeri hazır' : v.d === 'bagli' || v.d === 'elle' ? v.t : v.t && v.t !== BAG[v.d].ad ? BAG[v.d].ad + '. ' + v.t : BAG[v.d].ad; return h('button', { type: 'button', 'data-d': v.d, 'data-k': k.id, onclick: () => sec('k-' + k.id) }, nk(v.d), h('span', 0, yz)); };
-    const kay = g.scrollTop; g.replaceChildren(h('h2', 0, 'Hangi markadan hangi bilgi geliyor?'), h('p', 0, (genis ? 'Her satır bir bilgi, her sütun bir marka. ' : 'Her satır bir bilgi, kareler sırayla beş marka. ') + 'Bağlı olmayanların da yeri ayrıldı; satıra dokununca ne gerektiği yazar.'),
+    const kay = g.scrollTop; g.replaceChildren(h('h2', 0, 'Hangi markadan hangi bilgi geliyor?'), h('p', 0, (genis ? 'Her satır bir bilgi, her sütun bir marka. ' : 'Her satır bir bilgi, kareler markaların sırasıyla. ') + 'Bağlı olmayanların da yeri ayrıldı; satıra dokununca ne gerektiği yazar.'),
       h('div.ozet', 0, h('strong', 0, `${top} bilginin ${t.bagli} tanesi bağlı`), h('div.oran', 0, h('i', { en: t.bagli / top * 100 + '%' }), h('i.e', { en: t.elle / top * 100 + '%' }), h('i.y', { en: (t.bos + t.yok) / top * 100 + '%' }))), dizin(),
       h('div.suz', 0, h('div.secm', { style: 'margin:0' }, [[false, 'Bütün bilgiler'], [true, 'Yalnız eksikler']].map(([v, ad]) => h('button', { type: 'button', 'aria-pressed': String(D.suz === v), onclick: () => { D.suz = v; kaynaklarCiz(); } }, ad)))),
-      genis ? h('div.tab', { style: 'max-width:none' }, h('table', 0, h('thead', 0, h('tr', 0, h('th', { scope: 'col' }, 'Bilgi'), MARKALAR.map((m) => h('th', { scope: 'col', mr: m.renk }, h('span', 0, h('i'), m.ad))))), h('tbody', 0, Object.entries(GRUPLAR).flatMap(([gr, ad]) => { const l = sz.filter((k) => k.grup === gr); return l.length ? [h('tr.grp', 0, h('th', { colspan: 6, scope: 'colgroup' }, ad)), ...l.map((k) => h('tr', 0, h('th', { scope: 'row' }, k.ad, h('small', 0, k.yer)), MARKALAR.map((m) => h('td', 0, hucre(k, m)))))] : []; }))))
+      genis ? h('div.tab', { style: 'max-width:none' }, h('table', 0, h('thead', 0, h('tr', 0, h('th', { scope: 'col' }, 'Bilgi'), MARKALAR.map((m) => h('th', { scope: 'col', mr: m.renk }, h('span', 0, h('i'), m.ad))))), h('tbody', 0, Object.entries(GRUPLAR).flatMap(([gr, ad]) => { const l = sz.filter((k) => k.grup === gr); return l.length ? [h('tr.grp', 0, h('th', { colspan: MARKALAR.length + 1, scope: 'colgroup' }, ad)), ...l.map((k) => h('tr', 0, h('th', { scope: 'row' }, k.ad, h('small', 0, k.yer)), MARKALAR.map((m) => h('td', 0, hucre(k, m)))))] : []; }))))
         : h('div.liste', 0, markaSecici(true), Object.entries(GRUPLAR).flatMap(([gr, ad]) => { const l = sz.filter((k) => k.grup === gr); return l.length ? [h('p.grp', 0, ad), kaynakListe(l)] : []; }))); g.scrollTop = kay; tabloIsaret();
   }
   function tabloIsaret() { const k = D.secili && D.secili.startsWith('k-') ? D.secili.slice(2) : null; document.querySelectorAll('td button').forEach((b) => b.classList.toggle('sec', b.dataset.k === k)); }

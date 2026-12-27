@@ -336,7 +336,7 @@ const Sahne = (function () {
         oda: { marka: [c(0), r(0)], konu: [c(1), r(0)], senaryo: [c(2), r(0)], ses: [c(3) + 1.5, r(0)], gorsel: [c(4) + 1.5, r(0)], kurgu: [c(4) + 1.5, r(1)], kapak: [c(3) + 1.5, r(1)], denetci: [c(2), r(1)], onay: [c(.62), r(1)], yayin: [c(0), r(2)], analist: [c(3) + 1.5, r(2)], muhasebe: [c(4) + 1.5, r(2)] },
         vitrin: [c(1.5), r(2) + .4], teknik: [-6.6, -11.4], plan: { reklam: [-3.6, r(2) + 14.6], topluluk: [6.0, r(2) + 14.6], musteri: [15.6, r(2) + 14.6] },
         mudur: [19.4, -14.2], mudurY: 6.6, tugay: [32.6, -15.2], tugayY: 7.6,
-        dolap: [0, 1, 2, 3, 4].map((i) => [-14.6, 3.6 + i * 5.3]),
+        dolap: MARKALAR.map((_, i, l) => [-14.6, 24.8 - (l.length - 1 - i) * 5.3]),
         kose: [[-5.6, B], [c(4) + 9.6, B], [c(4) + 9.6, r(1) + B], [-7.4, r(1) + B], [-7.4, r(2) + B], [c(1.5) + 1.2, r(2) + B]],
         kapi: { kapi1: [c(2.5) + .85, B], kapi2: [c(4) + 9.6, r(.62)], kapi3: [c(2), r(1) + B] }, izGiris: -11.7, kart: 1.18
       };
@@ -350,7 +350,7 @@ const Sahne = (function () {
     return {
       oda: od, vitrin: [x + L / 2 + .4, z - B + .2], teknik: xz(11.0, -6.0), plan: { reklam: xz(.4, 72.4), topluluk: xz(8.5, 77.1), musteri: xz(.4, 81.8) },
       mudur: xz(1.9, -23.6), mudurY: 3.6, tugay: xz(10.7, -29.4), tugayY: 3.8,
-      dolap: [0, 1, 2, 3, 4].map((i) => [px, pz + (i - 2) * 5.0]),
+      dolap: MARKALAR.map((_, i, l) => [px, pz + (i - (l.length - 1) / 2) * 5.0]),
       kose, kapi: { kapi1: [2 * L, L + 1.75], kapi2: [3 * L, 2 * L + 1.75], kapi3: [4 * L, 3 * L + 1.75] }, izGiris: null, kart: 1.08
     };
   }
@@ -623,7 +623,7 @@ const Sahne = (function () {
     } else {
       hiz = f < GIT ? 5 * Math.sin(f / GIT * Math.PI) : 0;
       kartlar.forEach((k, j) => {
-        const top = kartlar.length * 2, konum = ((j * 2 + a) % top + top) % top, tur = Math.floor((j * 2 + a) / top); const m = markaSec && markaSec !== 'ye' ? markaSec : siraM[(j + tur * 3) % 4];
+        const top = kartlar.length * 2, konum = ((j * 2 + a) % top + top) % top, tur = Math.floor((j * 2 + a) / top); const m = ORNEK[markaSec] ? markaSec : siraM[(j + tur * 3) % 4];
         if (konum >= n) { k.g.visible = false; return; } k.g.visible = true; const s0 = konum ? istasyon[konum - 1] : istasyon[0] - 2.6, s1 = istasyon[konum], s = s0 + (s1 - s0) * hr, bit = f > VURUS - .75; kartGiydir(k, m, ASAMA[bit ? konum : Math.max(0, konum - 1)]); const dn = bit ? 0 : f > VURUS - 1.3 ? (f - (VURUS - 1.3)) / .55 : 0; yerKoy(k, s, dn, konum === 0 ? yum(f / .7) : konum === n - 1 && f > VURUS - .5 ? 1 - yum((f - VURUS + .5) / .5) : 1);
         if (f > GIT * .8) etk[AKIS[konum].id] = 1; if (AKIS[konum].id === 'onay' && f > GIT * .7 && f < VURUS - 1.1) bekleyen = true;
       });
