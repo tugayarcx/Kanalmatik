@@ -43,7 +43,8 @@
   const gunSayisi = (m) => K.son && K.son[m] ? Math.max(0, gunFark(simdi().slice(0, 10), K.son[m])) : 0;
   function sahneVerisi() {
     const mk = {}; ['mt', 'mh', 'hi', 'gu'].forEach((m) => { mk[m] = { gun: gunSayisi(m) }; }); const i = isler(1)[0];
-    return { onay: bekleyen().length, marka: mk, kredi: K.kredi, siradaki: i && { saat: i.t.slice(11), ad: i.tur ? i.ad : marka(i.m).ad + ' yayını', kalan: kalan(i.t) } };
+    const iz = K.izlenme && MARKALAR.map((m) => ({ ad: m.ad, renk: m.renk, n: K.izlenme.hesaplar.filter((x) => x.m === m.id).reduce((a, x) => a + (x.n || 0), 0) })).filter((x) => x.n).sort((a, b) => b.n - a.n);
+    return { onay: bekleyen().length, marka: mk, kredi: K.kredi, izlenme: iz, siradaki: i && { saat: i.t.slice(11), ad: i.tur ? i.ad : marka(i.m).ad + ' yayını', kalan: kalan(i.t) } };
   }
   const bekleyen = () => (K.onay || []);
 
@@ -104,17 +105,35 @@
       h('section', 0, baslik('Önümüzdeki dolu günler'), pilListe(['mt', 'mh', 'hi', 'gu'])),
       h('section', 0, baslik('Sıradaki işler'), isListe(isler(5, ORNEK[D.marka] ? D.marka : null))),
       h('section', 0, baslik('Notların'), notListe(null, 6)),
+      izlenmeler(true),
       h('section', 0, baslik('Kalan kredi', 'ayrı ayrı yazılır'), krediler()),
       h('div.bugun', 0, h('b', 0, 'Müdür kim?'), ekip('mudur').bugun),
       h('p.bos', 0, 'Kayıt: ' + kayitAd() + '. ', h('button', { type: 'button', style: 'text-decoration:underline;text-underline-offset:3px;min-height:32px', onclick: () => tazele(true) }, 'Şimdi yenile'))
     ];
   }
-  const krediler = () => h('div.krediler', 0, h('div', 0, h('b', 0, sayi(K.kredi.goruntu)), h('span', 0, 'görüntü, son kayıt')), h('div', 0, h('b', 0, sayi(K.kredi.ses)), h('span', 0, 'ses, ' + sayi(K.kredi.sesToplam) + ' içinden')));
+  const okundu = (z) => z ? 'okundu: ' + zamanAd(yerel(new Date(z))) : 'son kayıt';
+  const krediler = () => [h('div.krediler', 0, h('div', 0, h('b', 0, sayi(K.kredi.goruntu)), h('span', 0, 'Higgsfield, görüntü'), h('small', 0, okundu(K.kredi.goruntuZaman))), h('div', 0, h('b', 0, sayi(K.kredi.ses)), h('span', 0, 'ElevenLabs, ses'), h('small', 0, okundu(K.kredi.sesZaman)))),
+    K.kredi.yenilenme && h('p.bos', 0, `Ses kredisi ${tarihAd(K.kredi.yenilenme)} günü ${sayi(K.kredi.sesToplam)} olarak yenilenir. Bu hesabı öteki işlerin de kullanıyor.`)];
+
+  /* Kanal kanal izlenme: izlenme.py'nin son sayımı. Önceki günün sayısı varsa artış yanına yazılır. */
+  function izlenmeler(kisa, tek) {
+    const z = K.izlenme; if (!z || !z.hesaplar.length) return null; const m0 = tek || (ORNEK[D.marka] ? D.marka : null), l = z.hesaplar.filter((x) => !m0 || x.m === m0); if (!l.length) return null;
+    const top = (q) => q.reduce((a, x) => a + (x.n || 0), 0), art = (q) => q.length && q.every((x) => x.once != null) ? top(q) - q.reduce((a, x) => a + x.once, 0) : 0;
+    const hc = (q) => h('td', 0, q.length ? sayi(top(q)) : h('span', 0, 'yok'), art(q) > 0 && h('small', 0, '+' + sayi(art(q)))), yer = (q, y) => q.filter((x) => x.yer === y);
+    const enl = l.filter((x) => x.en).sort((a, b) => b.en.n - a.en.n).slice(0, 3);
+    return h('section', 0, baslik(kisa ? 'İzlenme' : 'Kanal kanal izlenme', sayi(top(l)) + ' toplam'),
+      h('table.izl', 0, h('thead', 0, h('tr', 0, h('th', { scope: 'col' }, h('span.gizli', 0, 'Kanal')), h('th', { scope: 'col' }, 'Instagram'), h('th', { scope: 'col' }, 'YouTube'))),
+        h('tbody', 0, MARKALAR.map((m) => [m, l.filter((x) => x.m === m.id)]).filter(([, q]) => q.length).flatMap(([m, q]) => { const dl = [...new Set(q.map((x) => x.dil))];
+          return [h('tr.m', { mr: m.renk }, h('th', { scope: 'row' }, h('i'), m.ad), hc(yer(q, 'ig')), hc(yer(q, 'yt'))), ...(kisa || dl.length < 2 ? [] : dl.map((d) => h('tr', 0, h('th', { scope: 'row' }, d), hc(yer(q, 'ig').filter((x) => x.dil === d)), hc(yer(q, 'yt').filter((x) => x.dil === d)))))]; }))),
+      !kisa && enl.length > 0 && h('ul.isler.enc', 0, enl.map((x) => h('li', 0, h('time', 0, sayi(x.en.n)), h('div', 0, x.en.ad, h('small', 0, `${marka(x.m).ad}, ${x.dil}, ${x.yer === 'ig' ? 'Instagram' : 'YouTube'}`))))),
+      kisa ? h('p.bos', 0, h('button.ince', { type: 'button', onclick: () => sec('analist') }, 'Kanal kanal gör')) : h('p.bos', 0, `Bütün videoların toplamı. Sayım: ${zamanAd(yerel(new Date(z.zaman)))}.` + (l.some((x) => x.once != null) ? ` Yanındaki artış ${tarihAd(z.onceGun)} gününden bu yana.` : '')));
+  }
   function tugayIc() { const e = ekip('tugay'); return [h('p.oz', 0, e.is), h('section', 0, baslik('Senden yalnız üç şey beklenir'), h('ul.isler', 0, [['1', 'Bitmiş videoyu izle, “olur” ya da “düzelt” de'], ['2', 'Bir şeyi değiştirmek istersen kutusuna not yaz'], ['3', 'Yeni hedefi Müdür’e söyle']].map(([n, t]) => h('li', 0, h('time', 0, n), h('div', 0, t))))), h('section', 0, baslik('Sana gelen'), hatListe(e.alir)), h('section', 0, baslik('Senden giden'), hatListe(e.verir)), h('div.bugun', 0, h('b', 0, 'Bugün'), e.bugun)]; }
   function onayIc() {
-    const e = ekip('onay'), l = bekleyen().filter((x) => !D.marka || x.m === D.marka);
+    const e = ekip('onay'), l = bekleyen().filter((x) => !D.marka || x.m === D.marka), ol = (K.onayli || []).filter((x) => !D.marka || x.m === D.marka);
     return [h('p.oz', 0, e.is),
       h('section', 0, baslik('Bekleyen videolar', String(l.length)), tatil(l.length ? [h('ul.onaylar', 0, l.map(onayKart))] : [], 'Burada bekleyen video yok.')),
+      ol.length > 0 && h('section', 0, baslik('Onayladıkların', 'takvimi bekliyor'), h('ul.isler', 0, ol.map((x) => h('li', 0, h('time', 0, '✓'), h('div', 0, x.ad, h('small', 0, marka(x.m).ad + (x.not ? '. ' + x.not : ''))))))),
       h('div.bugun', 0, h('b', 0, '“Olur” deyince ne olur?'), 'Onayın kaydedilir, Müdür okuyunca ilgili ekibe iletir. ' + okumaAd() + ' Ekip videoyu boş güne koyunca liste kısalır.'),
       h('section', 0, baslik('Notların'), notListe('onay', 4))];
   }
@@ -128,7 +147,7 @@
   }
   function vitrinIc() {
     const e = ekip('vitrin'), l = [['ig', 'Instagram'], ['yt', 'YouTube'], ['tt', 'TikTok']], ms = D.marka ? [marka(D.marka)] : MARKALAR;
-    return [h('p.oz', 0, e.is), ...ms.map((m) => h('section', { mr: m.renk }, h('h3.mk', 0, m.ad), h('ul.kayn', 0, l.map(([id, ad]) => { const v = durumOku(KAYNAKLAR.find((k) => k.id === id), m.id); return h('li', 0, h('button', { type: 'button', onclick: () => sec('k-' + id) }, h('b', 0, nk(v.d), ad), h('span.t', 0, v.t))); })))), dizin(), h('section', 0, baslik('Notların'), notListe('vitrin', 4))];
+    return [h('p.oz', 0, e.is), izlenmeler(), ...ms.map((m) => h('section', { mr: m.renk }, h('h3.mk', 0, m.ad), h('ul.kayn', 0, l.map(([id, ad]) => { const v = durumOku(KAYNAKLAR.find((k) => k.id === id), m.id); return h('li', 0, h('button', { type: 'button', onclick: () => sec('k-' + id) }, h('b', 0, nk(v.d), ad), h('span.t', 0, v.t))); })))), dizin(), h('section', 0, baslik('Notların'), notListe('vitrin', 4))];
   }
   function dolapIc(m) {
     const l = KAYNAKLAR.map((k) => [k, durumOku(k, m.id)]), say = (d) => l.filter((x) => x[1].d === d).length, ger = l.length - say('gerekmez') - say('kapali'), b = say('bagli'), e = say('elle');
@@ -136,6 +155,7 @@
       ? h('div.bugun', 0, h('b', 0, 'Yeni marka nasıl eklenir?'), 'Bu ' + KAYNAKLAR.length + ' göz dolunca marka banta girer. İlk altısı yeter: kurallar, görünüm, sesler, konu listesi, doğru bilginin kaynağı ve bir Instagram hesabı.')
       : h('section', 0, baslik('Bağlı bilgi', `${b} / ${ger}`), h('div.oran', 0, h('i', { en: b / ger * 100 + '%' }), h('i.e', { en: e / ger * 100 + '%' }), h('i.y', { en: (ger - b - e) / ger * 100 + '%' }))),
     !m.bos && h('section', 0, baslik('Dolu günler'), pilListe([m.id])),
+    !m.bos && izlenmeler(false, m.id),
     ...Object.entries(GRUPLAR).map(([g, ad]) => h('section', 0, baslik(ad), h('ul.kayn', 0, l.filter((x) => x[0].grup === g).map(([k, v]) => h('li', 0, h('button', { type: 'button', onclick: () => sec('k-' + k.id) }, h('b', 0, nk(v.d), k.ad), h('span.t', 0, v.d === 'bagli' || v.d === 'elle' ? v.t : BAG[v.d].ad + (v.t && v.t !== BAG[v.d].ad ? '. ' + v.t : '')))))))), dizin(), h('section', 0, baslik('Notların'), notListe('d-' + m.id, 4))];
   }
   function kaynakIc(k) {
@@ -146,6 +166,7 @@
     const kay = KAYNAKLAR.filter((k) => k.kim.includes(e.id)), geri = DONUSLER.filter((q) => q.kimden === e.id || q.kime === e.id);
     return [h('p.oz', 0, e.is),
       e.durum === 'plan' && h('div.gerek', 0, h('b', 0, 'Henüz çalışmıyor. '), e.bugun.replace(/^Yok\. /, '')),
+      e.id === 'analist' && izlenmeler(),
       e.id === 'muhasebe' && h('section', 0, baslik('Kalan kredi', 'ayrı ayrı yazılır'), krediler()),
       e.id === 'yayin' && h('section', 0, baslik('Dolu günler'), pilListe(ORNEK[D.marka] ? [D.marka] : ['mt', 'mh', 'hi', 'gu'])),
       e.id === 'denetci' && h('section', 0, baslik('Üç kapısı'), h('ul.isler', 0, AKIS.filter((a) => a.kim).map((a, i) => h('li', 0, h('time', 0, i + 1 + '.'), h('div', 0, a.ad.split(': ')[1][0].toLocaleUpperCase('tr') + a.ad.split(': ')[1].slice(1), h('small', 0, a.is)))))),
