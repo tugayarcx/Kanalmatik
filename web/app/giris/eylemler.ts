@@ -1,5 +1,7 @@
 "use server";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { ajansEvi } from "@/lib/adres";
 import { sunucuIstemci } from "@/lib/supabase/server";
 import { istekAdresi } from "@/lib/istekAdresi";
 
@@ -18,6 +20,7 @@ export async function girisYap(_: unknown, f: FormData) {
 }
 
 export async function kayitOl(_: unknown, f: FormData) {
+  if (ajansEvi(await headers())) return { hata: "Buradan kayıt olunmuyor." };
   const db = await sunucuIstemci();
   const site = await istekAdresi();
   const sifre = String(f.get("sifre"));
@@ -63,8 +66,9 @@ export async function googleIleGir(f: FormData) {
   redirect(error || !data.url ? "/giris?hata=google" : data.url);
 }
 
+/** Yalnız bu adresteki oturumu kapatır; Olur ve ajans birbirinden bağımsızdır. */
 export async function cikis() {
   const db = await sunucuIstemci();
-  await db.auth.signOut();
+  await db.auth.signOut({ scope: "local" });
   redirect("/giris");
 }

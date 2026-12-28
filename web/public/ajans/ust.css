@@ -2,7 +2,7 @@
 .ust { --u-yazi: #14213d; --u-soluk: #4a5570; --u-ciz: #e9ebf0; --u-acik: #f1f3f8; display: flex; align-items: center; flex: none; height: 64px; padding: 0 24px 0 32px; background: #fff; color: var(--u-yazi); font-family: "Hanken Grotesk", "Segoe UI", system-ui, sans-serif; position: relative; z-index: 6; }
 .ust-ic { flex: 1; display: flex; align-items: center; gap: 24px; height: 100%; min-width: 0; }
 .ust .ad { display: flex; align-items: center; min-height: 44px; flex: none; }
-.ust .ad svg { display: block; }
+.ust .ad svg { display: block; } .ust .ad { text-decoration: none; color: var(--u-yazi); } .km > span { display: flex; align-items: center; gap: 10px; } .km b { font-size: 17px; font-weight: 600; letter-spacing: -.02em; }
 .ust .sekmeler { display: flex; align-items: center; gap: 4px; min-width: 0; }
 .ust .sekmeler a { display: flex; align-items: center; min-height: 40px; padding: 0 16px; border-radius: 99px; font-size: 15px; font-weight: 500; color: var(--u-soluk); text-decoration: none; white-space: nowrap; }
 .ust .sekmeler a:hover { color: var(--u-yazi); } .ust .sekmeler a[aria-current] { color: var(--u-yazi); background: var(--u-acik); }
@@ -17,6 +17,6 @@
 .ust-dar { display: none; }
 @media (max-width: 1199px) { .ust .sekmeler a.gizlenir { display: none; } .ust-dar { display: block; border-bottom: 1px solid var(--u-ciz); padding-bottom: 6px; margin-bottom: 6px; } }
 @media (max-width: 899px) {
-  .ust { padding: 0 12px 0 16px; } .ust-ic { gap: 6px; } .ust .ad svg { width: 60px; height: auto; } .ust .kayit { display: none; } .ust .sekmeler a { padding: 0 12px; } .ust .sekmeler:has(a:nth-child(3):not(.gizlenir)) { gap: 0; } .ust .sekmeler:has(a:nth-child(3):not(.gizlenir)) a { padding: 0 8px; font-size: 14px; }
+  .ust { padding: 0 12px 0 16px; } .ust-ic { gap: 6px; } .ust .ad svg { width: 60px; height: auto; } .ust .km svg { width: 32px; } .ust .km b { display: none; } .ust .kayit { display: none; } .ust .sekmeler a { padding: 0 12px; } .ust .sekmeler:has(a:nth-child(3):not(.gizlenir)) { gap: 0; } .ust .sekmeler:has(a:nth-child(3):not(.gizlenir)) a { padding: 0 8px; font-size: 14px; }
   .ust .ust-menu { margin-left: auto; } .ust-menu > summary { padding: 0 12px; } .ust-menu > summary .yz { display: none; } .ust-acilan > a, .ust-acilan > .ust-dar > a { min-height: 46px; font-size: 16px; }
 }

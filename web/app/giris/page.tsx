@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { headers } from "next/headers";
+import { ajansEvi } from "@/lib/adres";
 import { Logo } from "@/components/Logo";
 import { GirisFormu } from "./GirisFormu";
 
@@ -8,13 +10,13 @@ const UYARI: Record<string, string> = {
 };
 
 export default async function GirisSayfasi({ searchParams }: { searchParams: Promise<{ sonra?: string; kayit?: string; hata?: string }> }) {
-  const s = await searchParams;
+  const s = await searchParams, ajans = ajansEvi(await headers());
   return (
     <div className="orta">
       <div className="kart yigin">
         <Logo />
-        <GirisFormu sonra={s.sonra || "/panel"} kayit={!!s.kayit} google={process.env.GOOGLE_GIRIS === "1"} uyari={s.hata ? UYARI[s.hata] : undefined} />
-        <p className="soluk kucuk"><Link href="/gizlilik">Gizlilik</Link></p>
+        <GirisFormu sonra={s.sonra || "/panel"} kayit={!!s.kayit && !ajans} kapali={ajans} google={process.env.GOOGLE_GIRIS === "1"} uyari={s.hata ? UYARI[s.hata] : undefined} />
+        {!ajans && <p className="soluk kucuk"><Link href="/gizlilik">Gizlilik</Link></p>}
       </div>
     </div>
   );

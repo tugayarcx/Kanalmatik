@@ -25,7 +25,7 @@ async function kararVer(v: OlurVideo, duzeltme: string | null) {
 /** Olur ve Düzelt düğmeleri. Olur takvime soktuğu için bir kez daha sorar. */
 export function Karar({ v, buyuk }: { v: OlurVideo; buyuk?: boolean }) {
   const [hal, setHal] = useState<"soru" | "emin" | "duzelt" | "bitti">("soru"), [yazi, setYazi] = useState(""), [hata, setHata] = useState(""), [mesgul, setMesgul] = useState(false), yol = useRouter();
-  if (!v.karar) return <p className="olur-not">Karar yöneticide.</p>;
+  if (!v.karar) return <p className="olur-not">Onay bekliyor.</p>;
   const gonder = async (duzeltme: string | null) => {
     setMesgul(true); setHata("");
     try { await kararVer(v, duzeltme); setHal("bitti"); yol.refresh(); } catch (e) { setHata((e as Error).message); } finally { setMesgul(false); }

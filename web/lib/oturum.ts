@@ -1,11 +1,13 @@
 import "server-only";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { ajansEvi } from "./adres";
 import { sunucuIstemci } from "./supabase/server";
 import { uretimDurumu } from "./uretim";
 
 export type Rol = "sahip" | "yonetici" | "uye";
 
+/** Yönetici yetkisi yalnız ajans adresinde geçer. Platform yöneticisi de Olur'a girince kendi markalarının üyesidir. */
 export async function oturum() {
   const db = await sunucuIstemci();
   const { data } = await db.auth.getUser();
@@ -17,6 +19,7 @@ export async function oturum() {
   const alanlar = (uyelik || []).map((u: any) => ({ ...u.calisma_alanlari, rol: u.rol as Rol })) as { id: string; ad: string; hedef_gun: number; rol: Rol }[];
   const secili = (await cookies()).get("ca")?.value;
   const alan = alanlar.find((a) => a.id === secili) || alanlar[0] || null;
+  if (profil && !ajansEvi(await headers())) profil.yonetici = false;
   return { db, kullanici: data.user, profil: profil as { id: string; email: string; ad: string | null; yonetici: boolean } | null, alanlar, alan };
 }
 

@@ -1,9 +1,22 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { ajansEvi, OLUR } from "@/lib/adres";
 import { supabaseAcikAnahtar, supabaseAdres } from "@/lib/ayar";
 
-// Her istekte Supabase oturumunu tazeler; giriş yapmamış kullanıcıyı panelden açık sayfaya ya da girişe yollar.
+// Olur adresinde hiç var olmamış gibi davranan yollar: ajans, Panel ve üretim ajanının sayfaları.
+const YALNIZ_AJANS = /^\/(admin|ajans|panel\/(ajans|ajan|uretim|konular))(\/|$)/;
+// Ajans adresinde girişsiz açılan yollar. Gerisi girişe gider.
+const GIRISSIZ = /^\/(giris|sifre|auth\/callback)(\/|$)/;
+// Üyelere giden linkler eski adresle de paylaşılmış olabilir, hep Olur'da açılır.
+const UYE_LINKI = /^\/(davet|katil|gizlilik|davet-hata)(\/|$)/;
+
+// Adrese göre Olur'u ajanstan ayırır, her istekte Supabase oturumunu tazeler, giriş yapmamış kişiyi girişe yollar.
 export async function proxy(istek: NextRequest) {
+  const yol = istek.nextUrl.pathname, ajans = ajansEvi(istek.headers);
+  if (yol.startsWith("/ajans/")) return ajans || yol === "/ajans/ust.css" ? NextResponse.next() : new NextResponse(null, { status: 404 });
+  if (!ajans && YALNIZ_AJANS.test(yol)) return NextResponse.rewrite(new URL("/bulunamadi", istek.url));
+  if (ajans && UYE_LINKI.test(yol)) return NextResponse.redirect(OLUR + yol + istek.nextUrl.search);
+
   let yanit = NextResponse.next({ request: istek });
   const supabase = createServerClient(supabaseAdres(), supabaseAcikAnahtar(), {
     cookies: {
@@ -16,33 +29,26 @@ export async function proxy(istek: NextRequest) {
     },
   });
   const { data } = await supabase.auth.getUser();
-  const yol = istek.nextUrl.pathname;
-  const git = (hedef: string) => {
+  const git = (hedef: string, sonra?: string) => {
     const u = istek.nextUrl.clone();
     u.pathname = hedef;
+    if (sonra) u.searchParams.set("sonra", sonra);
     const y = NextResponse.redirect(u);
     for (const c of yanit.cookies.getAll()) y.cookies.set(c);
     return y;
   };
-  // Hesaplar, takvim, üretim ve konuların girişsiz sürümü var. Girişli kişi panele, girişsiz kişi açık sayfaya gider.
-  const ortak = /^(\/panel)?(\/takvim|\/uretim(?:\/[\w-]+)?|\/konular)?\/?$/.exec(yol);
-  // Platform yöneticisinin ana sayfası ajans ekranıdır.
-  if (data.user && (yol === "/" || yol === "/panel")) {
+  if (ajans) {
+    if (GIRISSIZ.test(yol)) return yanit;
+    if (!data.user) return git("/giris", yol === "/" ? undefined : yol);
     const { data: p } = await supabase.from("profiller").select("yonetici").eq("id", data.user.id).maybeSingle();
-    if (p?.yonetici) return git("/panel/ajans");
+    if (!p?.yonetici) return NextResponse.redirect(OLUR);
+    return yol === "/" || yol === "/panel" ? git("/panel/ajans") : yanit;
   }
-  if (ortak && !!data.user !== !!ortak[1]) {
-    return git((data.user ? "/panel" : "") + (ortak[2] ?? "") || "/");
-  }
-  if (!data.user && (yol.startsWith("/panel") || yol.startsWith("/admin"))) {
-    const u = istek.nextUrl.clone();
-    u.pathname = "/giris";
-    u.searchParams.set("sonra", yol);
-    return NextResponse.redirect(u);
-  }
+  if (data.user && yol === "/") return git("/panel");
+  if (!data.user && yol.startsWith("/panel")) return git("/giris", yol);
   return yanit;
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|ajans/|_next/image|api/|favicon.ico|.*\\.(?:png|jpg|svg|webmanifest)$).*)"],
+  matcher: ["/((?!_next/static|_next/image|api/|favicon.ico|(?!ajans/).*\\.(?:png|jpg|svg|webmanifest)$).*)"],
 };

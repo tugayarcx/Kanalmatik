@@ -18,10 +18,10 @@ export default async function Claude() {
           planlama izni verdiysen Relay'e yeni paylaşım da planlar. Önce aşağıdan bir anahtar üret, sonra adresini Claude'a ekle.
         </p>
         <ol className="yigin" style={{ paddingLeft: 18, margin: 0 }}>
-          <li><b>claude.ai, Claude masaüstü ve mobil:</b> Ayarlar › Bağlayıcılar (Connectors) › <i>Özel bağlayıcı ekle</i>. Ad: Kanalmatik. Adres:
+          <li><b>claude.ai, Claude masaüstü ve mobil:</b> Ayarlar › Bağlayıcılar (Connectors) › <i>Özel bağlayıcı ekle</i>. Ad: Olur. Adres:
             <p className="kod">{site}/api/mcp/km_…anahtarın…</p></li>
           <li><b>Claude Code:</b>
-            <p className="kod">claude mcp add --transport http kanalmatik {site}/api/mcp --header "Authorization: Bearer km_…"</p></li>
+            <p className="kod">claude mcp add --transport http olur {site}/api/mcp --header "Authorization: Bearer km_…"</p></li>
         </ol>
         <p className="soluk kucuk">Anahtar bir şifredir: adresi kimseyle paylaşma. Sızdıysa aşağıdan iptal et, yenisini üret.</p>
       </section>
