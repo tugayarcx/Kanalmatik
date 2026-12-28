@@ -12,7 +12,7 @@ export default async function SohbetSayfasi() {
     return (
       <section className="bos-sayfa">
         <h1>Henüz hesap yok</h1>
-        <p className="soluk">Relay anahtarını bağla; kanalların ve Instagram/YouTube hesapların otomatik gelsin.</p>
+        <p className="soluk">Instagram ve YouTube hesaplarını bağla, takvimleri burada görünsün.</p>
         <Link className="dugme" href="/panel/baglantilar">Hesapları bağla</Link>
       </section>
     );

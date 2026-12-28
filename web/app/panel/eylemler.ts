@@ -1,10 +1,14 @@
 "use server";
-import { cookies } from "next/headers";
+import { randomBytes } from "node:crypto";
+import { cookies, headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { ajansEvi } from "@/lib/adres";
+import { bagliyorMu, dogrudanMi, girisAdresi, izniBirak } from "@/lib/dogrudan";
+import { DILLER } from "@/lib/istek";
 import { alanliOturum, oturum } from "@/lib/oturum";
 import { yoneticiIstemci } from "@/lib/supabase/admin";
-import { sifrele, yeniApiAnahtari } from "@/lib/sifre";
+import { coz, sifrele, yeniApiAnahtari } from "@/lib/sifre";
 import { kanallar, RelayHatasi } from "@/lib/relay";
 import { baglantiyiSenkronizeEt, olayYaz } from "@/lib/senk";
 import { davetLinki } from "@/lib/davet";
@@ -42,6 +46,16 @@ export async function alanAyarla(_: Sonuc, f: FormData): Promise<Sonuc> {
   if (error) return { hata: error.message };
   revalidatePath("/panel", "layout");
   return { bilgi: "Kaydedildi." };
+}
+
+/** Kişiyi Instagram'ın ya da Google'ın izin sayfasına yollar. Dönüş: /panel/baglantilar/donus/<platform> */
+export async function hesapBagla(_: Sonuc, f: FormData): Promise<Sonuc> {
+  const { alan, kullanici } = await yetkili();
+  const platform = f.get("platform"), dil = String(f.get("dil") || "tr");
+  if (!dogrudanMi(platform) || !(dil in DILLER) || ajansEvi(await headers()) || !bagliyorMu(platform, kullanici.email)) return { hata: "Bu hesap şu an bağlanamıyor." };
+  const durum = randomBytes(24).toString("base64url");
+  (await cookies()).set("bagla_" + platform, [durum, alan.id, dil].join("|"), { path: "/panel/baglantilar", httpOnly: true, secure: !!process.env.VERCEL, sameSite: "lax", maxAge: 900 });
+  redirect(girisAdresi(platform, durum));
 }
 
 export async function relayBagla(_: Sonuc, f: FormData): Promise<Sonuc> {
@@ -84,7 +98,7 @@ export async function baglantiAnahtariniYenile(_: Sonuc, f: FormData): Promise<S
     return { hata: "Relay bu anahtarı kabul etmedi." };
   }
   const db = yoneticiIstemci(), yeni = { sifreli_anahtar: sifrele(anahtar), anahtar_son4: anahtar.slice(-4), son_hata: null };
-  const { data } = await db.from("baglantilar").update(yeni).eq("id", id).eq("calisma_alani", alan.id).select("id").maybeSingle();
+  const { data } = await db.from("baglantilar").update(yeni).eq("id", id).eq("tur", "relay").eq("calisma_alani", alan.id).select("id").maybeSingle();
   if (!data) return { hata: "Bağlantı bulunamadı." };
   await db.from("baglantilar").update(yeni).eq("kopya", id); // aynı anahtarla başka alana taşınmış kanallar
   await baglantiyiSenkronizeEt(id).catch(() => {});
@@ -107,11 +121,11 @@ export async function kanalTasi(_: Sonuc, f: FormData): Promise<Sonuc> {
   const [kaynakId, ...ad] = String(f.get("kanal") || "").split("|"), kanal = ad.join("|");
   const yonettigi = alanlar.filter((a) => a.rol !== "uye" && a.id !== alan.id).map((a) => a.id);
   const db = yoneticiIstemci(), SUTUN = "id, calisma_alani, ad, sifreli_anahtar, anahtar_son4, kopya, kanallar, haric";
-  const { data: k } = await db.from("baglantilar").select(SUTUN).eq("id", kaynakId).in("calisma_alani", yonettigi).maybeSingle();
+  const { data: k } = await db.from("baglantilar").select(SUTUN).eq("tur", "relay").eq("id", kaynakId).in("calisma_alani", yonettigi).maybeSingle();
   const { count } = await db.from("hesaplar").select("id", { count: "exact", head: true }).eq("baglanti", kaynakId).eq("kanal", kanal);
   if (!k || !count) return { hata: "Bir kanal seç." };
   const asil = k.kopya ?? k.id;
-  const { data: buradakiler } = await db.from("baglantilar").select(SUTUN).eq("calisma_alani", alan.id);
+  const { data: buradakiler } = await db.from("baglantilar").select(SUTUN).eq("tur", "relay").eq("calisma_alani", alan.id);
   const h = (buradakiler || []).find((b) => b.id === asil || b.kopya === asil);
   const { data: hedef, error } = h
     ? await db.from("baglantilar").update({ haric: h.haric.filter((x: string) => x !== kanal), ...(h.kanallar ? { kanallar: [...new Set([...h.kanallar, kanal])] } : {}) }).eq("id", h.id).select("id").single()
@@ -130,7 +144,13 @@ export async function kanalTasi(_: Sonuc, f: FormData): Promise<Sonuc> {
 
 export async function baglantiSil(f: FormData) {
   const { alan, kullanici } = await yetkili();
-  await yoneticiIstemci().from("baglantilar").delete().eq("id", String(f.get("id"))).eq("calisma_alani", alan.id);
+  const db = yoneticiIstemci();
+  const { data: b } = await db.from("baglantilar").delete().eq("id", String(f.get("id"))).eq("calisma_alani", alan.id).select("tur, dis_kimlik, sifreli_anahtar").maybeSingle();
+  if (b && dogrudanMi(b.tur)) {
+    // Aynı hesap başka bir alanda da bağlıysa izin orada hâlâ kullanılıyor.
+    const { count } = await db.from("baglantilar").select("id", { count: "exact", head: true }).eq("tur", b.tur).eq("dis_kimlik", b.dis_kimlik);
+    if (!count) await izniBirak(b.tur, coz(b.sifreli_anahtar));
+  }
   await olayYaz({ calisma_alani: alan.id, kullanici: kullanici.id, tur: "baglanti_silindi" });
   revalidatePath("/panel", "layout");
 }
