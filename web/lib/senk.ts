@@ -1,15 +1,17 @@
 import "server-only";
 import { after } from "next/server";
 import { yoneticiIstemci } from "./supabase/admin";
-import { coz } from "./sifre";
+import { hesabiOku, IzinDustu, type Baglanan, type Dogrudan } from "./dogrudan";
+import { coz, sifrele } from "./sifre";
 import { hesaplaraAyir } from "./hesap";
 import { istanbuldan, kanallar, paylasimlar, RelayHatasi } from "./relay";
 
-/** Bir Relay bağlantısının kanal/hesap ve paylaşımlarını veritabanına çeker. Yetki kontrolü çağıranda. */
+/** Bir bağlantının kanal/hesap ve paylaşımlarını veritabanına çeker. Yetki kontrolü çağıranda. */
 export async function baglantiyiSenkronizeEt(baglantiId: string) {
   const db = yoneticiIstemci();
-  const { data: b, error } = await db.from("baglantilar").select("id, calisma_alani, sifreli_anahtar, kanallar, haric").eq("id", baglantiId).single();
+  const { data: b, error } = await db.from("baglantilar").select("id, calisma_alani, tur, sifreli_anahtar, kanallar, haric, bitis").eq("id", baglantiId).single();
   if (error || !b) throw new Error("Bağlantı bulunamadı");
+  if (b.tur !== "relay") return dogrudanSenkronizeEt(b as DogrudanSatir);
   try {
     const anahtar = coz(b.sifreli_anahtar);
     const [tumu, pl] = await Promise.all([kanallar(anahtar), paylasimlar(anahtar, 14)]);
@@ -66,6 +68,65 @@ export async function baglantiyiSenkronizeEt(baglantiId: string) {
     await db.from("baglantilar").update({ son_hata: mesaj.slice(0, 300) }).eq("id", b.id);
     throw new Error(mesaj);
   }
+}
+
+type DogrudanSatir = { id: string; calisma_alani: string; tur: Dogrudan; sifreli_anahtar: string; bitis: string | null };
+const PLATFORM = { instagram: "Instagram", youtube: "YouTube" };
+
+/** Doğrudan bağlı hesabın adını ve son 14 günde çıkan videolarını yeniler. Daha eskisi tutulmaz. */
+async function dogrudanSenkronizeEt(b: DogrudanSatir) {
+  const db = yoneticiIstemci();
+  try {
+    const eski = coz(b.sifreli_anahtar), h = await hesabiOku(b.tur, { gizli: eski, bitis: b.bitis }, 14);
+    // Yenilenen izin önce yazılır: sonraki adım hata verse de kaybolmaz.
+    if (h.gizli !== eski || h.bitis !== b.bitis) {
+      const { error } = await db.from("baglantilar").update({ sifreli_anahtar: sifrele(h.gizli), bitis: h.bitis }).eq("id", b.id);
+      if (error) throw error;
+    }
+    const { data: hesap, error } = await db.from("hesaplar").update({ kullanici_adi: h.ad }).eq("baglanti", b.id).select("id").single();
+    if (error) throw error;
+    const satirlar = h.yayinlar.map((y) => {
+      const yerel = y.zaman.toLocaleString("sv-SE", { timeZone: "Europe/Istanbul" });
+      return { calisma_alani: b.calisma_alani, hesap: hesap.id, kaynak_id: `${b.tur}:${y.kimlik}`, baslik: y.baslik, zaman: y.zaman.toISOString(),
+        yerel_gun: yerel.slice(0, 10), yerel_saat: yerel.slice(11, 16), durum: "published", url: y.url, hata: null, guncelleme: new Date().toISOString() };
+    });
+    if (satirlar.length) {
+      const { error: e2 } = await db.from("paylasimlar").upsert(satirlar, { onConflict: "calisma_alani,kaynak_id" });
+      if (e2) throw e2;
+    }
+    const canli = new Set(satirlar.map((s) => s.kaynak_id));
+    const { data: kayitli } = await db.from("paylasimlar").select("id, kaynak_id").eq("hesap", hesap.id);
+    const sil = (kayitli || []).filter((x) => !canli.has(x.kaynak_id)).map((x) => x.id);
+    if (sil.length) await db.from("paylasimlar").delete().in("id", sil);
+    await db.from("baglantilar").update({ ad: `${PLATFORM[b.tur]} ${h.ad}`, son_senk: new Date().toISOString(), son_hata: null }).eq("id", b.id);
+    return { hesap: 1, paylasim: satirlar.length };
+  } catch (e: any) {
+    const dustu = e instanceof IzinDustu;
+    const mesaj = dustu ? `${PLATFORM[b.tur]} izni düşmüş. Hesabı yeniden bağla.` : `${PLATFORM[b.tur]} okunamadı: ${String(e?.message || e)}`;
+    // İzin yoksa hesaptan okunan veri de tutulmaz (YouTube API kuralı).
+    if (dustu) {
+      const { data: hs } = await db.from("hesaplar").select("id").eq("baglanti", b.id);
+      if (hs?.length) await db.from("paylasimlar").delete().in("hesap", hs.map((x) => x.id));
+    }
+    await db.from("baglantilar").update({ son_hata: mesaj.slice(0, 300) }).eq("id", b.id);
+    throw new Error(mesaj);
+  }
+}
+
+/** Yeni bağlanan ya da yeniden izin verilen hesabı yazar ve ilk kez eşitler. Yetki kontrolü çağıranda. */
+export async function dogrudanKaydet(tur: Dogrudan, h: Baglanan, o: { alan: { id: string; ad: string }; dil: string; kullanici: string }) {
+  const db = yoneticiIstemci();
+  const { data: b, error } = await db.from("baglantilar").upsert({
+    calisma_alani: o.alan.id, tur, ad: `${PLATFORM[tur]} ${h.ad}`, sifreli_anahtar: sifrele(h.gizli), bitis: h.bitis,
+    dis_kimlik: h.kimlik, uygulama_kimlik: h.uygulamaKimlik, son_hata: null,
+  }, { onConflict: "calisma_alani,tur,dis_kimlik" }).select("id").single();
+  if (error) throw error;
+  const { error: e1 } = await db.from("hesaplar").upsert({
+    calisma_alani: o.alan.id, baglanti: b.id, kaynak_id: `${tur}:${h.kimlik}`, kanal: o.alan.ad, dil: o.dil, platform: tur, kullanici_adi: h.ad,
+  }, { onConflict: "calisma_alani,kaynak_id" });
+  if (e1) throw e1;
+  await olayYaz({ calisma_alani: o.alan.id, kullanici: o.kullanici, tur: "hesap_baglandi", detay: { platform: tur } });
+  await baglantiyiSenkronizeEt(b.id).catch(() => {}); // hata bağlantı satırında görünür
 }
 
 async function eskiBaglantilar(calismaAlani: string, enEskiDakika: number) {

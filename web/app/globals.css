@@ -120,6 +120,10 @@ input[type=time],input[type=date]{background:#fff;border:1px solid var(--kenar);
 .sekme button[aria-pressed="true"]{background:var(--alan);color:var(--yazi);font-weight:500}
 .yazi-dugme{border:0;background:transparent;padding:6px;color:var(--soluk);text-decoration:underline;text-underline-offset:3px;cursor:pointer;align-self:center}
 details summary{cursor:pointer;font-weight:500}
+/* doğrudan bağlanan hesaplar */
+.hesap-bagla{display:grid;grid-template-columns:32px minmax(0,150px) auto;gap:8px 12px;align-items:end;justify-content:start}.hesap-bagla .pl{margin-bottom:6px}.hesap-bagla .mesaj{grid-column:1/-1}
+.bagli-hesap{display:grid;grid-template-columns:32px minmax(0,1fr) auto auto;gap:10px 12px;align-items:center;border-top:1px solid var(--cizgi);padding-top:14px}.bagli-hesap div{min-width:0;display:flex;flex-direction:column}.bagli-hesap b{font-weight:500;overflow-wrap:anywhere}.hata-yazi{color:#a11c14}
+@media (max-width:560px){.hesap-bagla{grid-template-columns:32px minmax(0,1fr)}.hesap-bagla>div{grid-column:2}.bagli-hesap{grid-template-columns:32px minmax(0,1fr) auto}.bagli-hesap div{grid-column:2/-1}.bagli-hesap form:first-of-type{grid-column:2;justify-self:start}}
 
 .kart>form.yigin,.kart>p{max-width:680px}
 

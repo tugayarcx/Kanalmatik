@@ -54,7 +54,9 @@ const hata = (m: string) => ({ content: [{ type: "text" as const, text: m }], is
 
 async function relayAnahtari(b: Baglam, kanal: string) {
   const db = yoneticiIstemci();
-  const { data: h } = await db.from("hesaplar").select("baglanti").eq("calisma_alani", b.calismaAlani).eq("kanal", kanal).not("baglanti", "is", null).limit(1).maybeSingle();
+  // Doğrudan bağlı hesaplar aynı kanal adını taşıyabilir; onların izni Relay'e gönderilmemeli.
+  const { data: relaylar } = await db.from("baglantilar").select("id").eq("calisma_alani", b.calismaAlani).eq("tur", "relay");
+  const { data: h } = await db.from("hesaplar").select("baglanti").eq("calisma_alani", b.calismaAlani).eq("kanal", kanal).in("baglanti", (relaylar || []).map((x) => x.id)).limit(1).maybeSingle();
   if (!h?.baglanti) throw new Error(`"${kanal}" adlı kanal bu çalışma alanında yok. hesaplari_listele ile kanal adlarına bak.`);
   const { data: bg } = await db.from("baglantilar").select("id, sifreli_anahtar").eq("id", h.baglanti).eq("calisma_alani", b.calismaAlani).maybeSingle();
   if (!bg) throw new Error("Bu kanalın Relay bağlantısı bulunamadı.");
@@ -149,7 +151,7 @@ export function mcpSunucusu(b: Baglam) {
           await baglantiyiSenkronizeEt(baglantiId);
           if (paylasimlar.some((p) => p.gun < bugunIstanbul())) return hata("Geçmiş bir gün verilemez.");
           if (!cift_izin) {
-            const { data: hs } = await db.from("hesaplar").select("id, dil, platform").eq("calisma_alani", b.calismaAlani).eq("kanal", kanal);
+            const { data: hs } = await db.from("hesaplar").select("id, dil, platform").eq("calisma_alani", b.calismaAlani).eq("kanal", kanal).eq("baglanti", baglantiId);
             const cakisma: string[] = [];
             for (const p of paylasimlar) for (const pl of p.platformlar) {
               const h = (hs || []).find((x) => x.dil === p.dil && x.platform === pl);
