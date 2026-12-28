@@ -1,3 +1,5 @@
+import { OLUR } from "./adres";
+
 /** Bütün sayfaların ortak menüsü. Hem panelin üst satırı hem de kendi başına duran ajans sayfası buradan okur. */
 export type Baglanti = { yol: string; ad: string; sayi?: number };
 export type MenuDurumu = { admin?: boolean; uretim?: boolean; onay?: number; hazir?: number };
@@ -26,12 +28,7 @@ export function menuKur({ admin, uretim, onay = 0, hazir = 0 }: MenuDurumu): { u
       { yol: "/panel/ekip", ad: "Ekip" },
       { yol: "/panel/claude", ad: "Claude bağlantısı" },
       { yol: "/panel/ayarlar", ad: "Ayarlar" },
+      ...(admin ? [{ yol: OLUR, ad: "Olur’u aç" }] : []),
     ],
   };
 }
-
-/** Girişsiz ziyaretçinin gördüğü sayfalar. */
-export const acikMenu = (uretim?: boolean): Baglanti[] => [
-  { yol: "/", ad: "Hesaplar" }, { yol: "/takvim", ad: "Takvim" },
-  ...(uretim ? [{ yol: "/uretim", ad: "Üretim" }, { yol: "/konular", ad: "Konular" }] : []),
-];

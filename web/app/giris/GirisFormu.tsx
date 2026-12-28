@@ -4,7 +4,7 @@ import { girisYap, googleIleGir, kayitOl, sifremiUnuttum, sihirliLink } from "./
 import { Gonder } from "@/components/Form";
 
 type Kip = "giris" | "kayit" | "link" | "unuttum";
-export function GirisFormu({ sonra, kayit, google, uyari }: { sonra: string; kayit: boolean; google: boolean; uyari?: string }) {
+export function GirisFormu({ sonra, kayit, kapali, google, uyari }: { sonra: string; kayit: boolean; /** Kayda kapalı adres: ajans. */ kapali?: boolean; google: boolean; uyari?: string }) {
   const [kip, setKip] = useState<Kip>(kayit ? "kayit" : "giris");
   const [s1, g1] = useActionState(girisYap, undefined);
   const [s2, g2] = useActionState(kayitOl, undefined);
@@ -15,7 +15,7 @@ export function GirisFormu({ sonra, kayit, google, uyari }: { sonra: string; kay
   return (
     <div className="yigin">
       <div className="sekme" role="group">
-        {([["giris", "Giriş"], ["kayit", "Kayıt ol"], ["link", "E-posta linki"]] as const).map(([k, ad]) => (
+        {([["giris", "Giriş"], ["kayit", "Kayıt ol"], ["link", "E-posta linki"]] as const).filter(([k]) => !kapali || k !== "kayit").map(([k, ad]) => (
           <button key={k} type="button" aria-pressed={kip === k} onClick={() => setKip(k)}>{ad}</button>
         ))}
       </div>

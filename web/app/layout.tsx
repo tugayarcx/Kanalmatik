@@ -1,12 +1,21 @@
 import type { Metadata, Viewport } from "next";
+import { headers } from "next/headers";
+import { ajansEvi } from "@/lib/adres";
 import "./globals.css";
 
-export const metadata: Metadata = {
+const olur: Metadata = {
   title: "Olur",
   description: "Instagram ve YouTube hesaplarınızın videolarını tek ekranda izleyin, ekibinizle paylaşın, Claude'a bağlayın.",
   manifest: "/manifest.webmanifest",
   icons: { icon: "/icon-192.png", apple: "/icon-192.png" },
 };
+const kanalmatik: Metadata = {
+  title: "Kanalmatik",
+  manifest: "/kanalmatik.webmanifest",
+  icons: { icon: "/kanalmatik-192.png", apple: "/kanalmatik-192.png" },
+  robots: { index: false, follow: false },
+};
+export const generateMetadata = async () => (ajansEvi(await headers()) ? kanalmatik : olur);
 export const viewport: Viewport = { themeColor: "#ffffff" };
 
 export default function KokDuzen({ children }: { children: React.ReactNode }) {
