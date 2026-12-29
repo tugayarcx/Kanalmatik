@@ -9,11 +9,11 @@
     for (const q of c.flat(9)) if (q != null && q !== false) e.append(q.nodeType ? q : String(q)); return e;
   }
   const cizim = (d, s) => { const e = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); e.setAttribute('viewBox', '0 0 16 16'); e.setAttribute('aria-hidden', 'true'); if (s) e.setAttribute('class', s); const p = document.createElementNS(e.namespaceURI, 'path'); p.setAttribute('d', d); e.append(p); return e; };
-  const OK = 'M6 3.5 10.5 8 6 12.5', GERI = 'M4 4l8 8M12 4l-8 8', DON = 'M13 11V7.500A2.500 2.500 0 0 0 10.500 5H3M6 2 3 5l3 3';
+  const OK = 'M6 3.5 10.5 8 6 12.5', GERI = 'M4 4l8 8M12 4l-8 8', DON = 'M13 11V7.500A2.500 2.500 0 0 0 10.500 5H3M6 2 3 5l3 3', TIK = 'M3 8.500l3.200 3.200L13 5';
 
   /* ---------- Durum ---------- */
   const D = { sekme: 'sahne', secili: null, marka: null, takip: null, suz: false, acikKaynak: null, taslak: {}, ref: null };
-  const kapaklar = {}; let K = AJANS_ILK.kayit, kayitZamani = AJANS_ILK.kayitZamani, notlar = [], gecici = {}, mudurNotu = null, bagDurum = {}, onaylanan = {}, duzeltilen = new Set(), bagli = true;
+  const kapaklar = {}; let K = AJANS_ILK.kayit, kayitZamani = AJANS_ILK.kayitZamani, notlar = [], gecici = {}, mudurNotu = null, bagDurum = {}, onaylanan = {}, duzeltilen = new Set(), sonuc = null, bagli = true;
   const ekip = (id) => EKIP.find((e) => e.id === id), marka = (id) => MARKALAR.find((m) => m.id === id);
   const durumOku = (k, m) => { const o = bagDurum[k.id] && bagDurum[k.id][m]; return o ? { d: BAG[o.d] ? o.d : k.h[m].d, t: String(o.t || k.h[m].t) } : k.h[m]; };
   function adBul(id) { if (!id) return 'Müdür'; if (id[1] === '-' && id[0] === 'd') return (marka(id.slice(2)) || {}).ad + ' dolabı'; if (id[1] === '-' && id[0] === 'k') return (KAYNAKLAR.find((k) => k.id === id.slice(2)) || {}).ad; return (ekip(id) || {}).ad || id; }
@@ -46,24 +46,24 @@
     const iz = K.izlenme && MARKALAR.map((m) => ({ ad: m.ad, renk: m.renk, n: K.izlenme.hesaplar.filter((x) => x.m === m.id).reduce((a, x) => a + (x.n || 0), 0) })).filter((x) => x.n).sort((a, b) => b.n - a.n);
     return { onay: bekleyen().length, marka: mk, kredi: K.kredi, izlenme: iz, siradaki: i && { saat: i.t.slice(11), ad: i.tur ? i.ad : marka(i.m).ad + ' yayını', kalan: kalan(i.t) } };
   }
-  /* Düzeltmesi istenen sürüm onay beklemez; yeni sürüm gelince video yeniden listeye girer. */
-  const duzeltmede = () => (K.onay || []).filter((x) => duzeltilen.has(x.id + x.surum)), bekleyen = () => (K.onay || []).filter((x) => !duzeltilen.has(x.id + x.surum));
+  /* Kararı verilen sürüm onay beklemez; düzeltmenin yeni sürümü gelince video yeniden listeye girer. */
+  const duzeltmede = () => (K.onay || []).filter((x) => duzeltilen.has(x.id + x.surum)), verilen = () => (K.onay || []).filter((x) => onaylanan[x.id + x.surum] && !duzeltilen.has(x.id + x.surum)), bekleyen = () => (K.onay || []).filter((x) => !duzeltilen.has(x.id + x.surum) && !onaylanan[x.id + x.surum]);
 
   /* ---------- Yüzler ---------- */
   const SUS = {
-    mudur: '<path d="M21 41h6l-1 2 1.500 5H20.500L22 43z" fill="#00ee7b"/>', ses: '<path d="M9 25a15 15 0 0 1 30 0" fill="none" stroke="#07190f" stroke-width="3"/><rect x="5" y="22" width="6" height="11" rx="3" fill="#07190f"/><rect x="37" y="22" width="6" height="11" rx="3" fill="#07190f"/>',
-    gorsel: '<path d="M11 15c0-5 7-7 14-6s12 3 11 6z" fill="#e8434f"/>', kapak: '<path d="M11 16c0-6 6-8 13-8s13 2 13 8z" fill="#5b34d6"/><path d="M10 15h20v3H10z" fill="#5b34d6"/>', yayin: '<path d="M11 16c0-6 6-8 13-8s13 2 13 8z" fill="#00b761"/><path d="M10 15h20v3H10z" fill="#00b761"/>', teknik: '<path d="M11 17c0-7 6-9 13-9s13 2 13 9z" fill="#ffc247"/>',
+    mudur: '<path d="M21 41h6l-1 2 1.500 5H20.500L22 43z" fill="#ff7419"/>', ses: '<path d="M9 25a15 15 0 0 1 30 0" fill="none" stroke="#111b32" stroke-width="3"/><rect x="5" y="22" width="6" height="11" rx="3" fill="#111b32"/><rect x="37" y="22" width="6" height="11" rx="3" fill="#111b32"/>',
+    gorsel: '<path d="M11 15c0-5 7-7 14-6s12 3 11 6z" fill="#e8434f"/>', kapak: '<path d="M11 16c0-6 6-8 13-8s13 2 13 8z" fill="#5b34d6"/><path d="M10 15h20v3H10z" fill="#5b34d6"/>', yayin: '<path d="M11 16c0-6 6-8 13-8s13 2 13 8z" fill="#f0560f"/><path d="M10 15h20v3H10z" fill="#f0560f"/>', teknik: '<path d="M11 17c0-7 6-9 13-9s13 2 13 9z" fill="#ffc247"/>',
     denetci: '<circle cx="19.500" cy="25" r="5.500" fill="none" stroke="#fff" stroke-width="1.800"/><circle cx="28.500" cy="25" r="5.500" fill="none" stroke="#fff" stroke-width="1.800"/>'
   }; SUS.analist = SUS.denetci;
   function yuz(id) {
-    const e = h('span.yuz'), z = (ic, bg) => { e.innerHTML = `<svg viewBox="0 0 48 48" width="100%" height="100%" aria-hidden="true" style="stroke:none"><rect width="48" height="48" rx="15" fill="${bg || '#e4f7ec'}"/>${ic}</svg>`; return e; };
-    if (id && id.startsWith('d-')) { const m = marka(id.slice(2)); return z(`<rect x="13" y="9" width="22" height="30" rx="4" fill="${m.bos ? '#fff' : '#07190f'}"/><rect x="13" y="9" width="22" height="7" rx="3" fill="${m.renk}"/><g fill="${m.bos ? '#c5d2ca' : '#00ee7b'}"><rect x="17" y="20" width="14" height="2.500" rx="1"/><rect x="17" y="25" width="10" height="2.500" rx="1"/><rect x="17" y="30" width="14" height="2.500" rx="1"/></g>`); }
-    if (id && id.startsWith('k-')) return z('<path d="M14 18h20M14 24h20M14 30h12" stroke="#07190f" stroke-width="3" stroke-linecap="round"/><circle cx="33" cy="31" r="5" fill="#00ee7b"/>');
-    if (id === 'tugay') return z('<path d="M10 44c1-9 7-12 14-12s13 3 14 12z" fill="#fff"/><circle cx="24" cy="22" r="9" fill="#e3b08a"/><path d="M14.500 21c-1-8 4-11 9.500-11s10.500 3 9.500 11c-2-5-6-5.500-9.500-5.500s-7.500.5-9.500 5.500z" fill="#1d1712"/>', '#00ee7b');
-    if (id === 'vitrin') return z('<rect x="15" y="8" width="18" height="32" rx="4" fill="#07190f"/><rect x="17" y="12" width="14" height="24" rx="2" fill="#00ee7b"/><path d="M22 20v8l6-4z" fill="#07190f"/>');
-    if (id === 'onay') return z(`<ellipse cx="24" cy="31" rx="14" ry="7" fill="#fff"/><ellipse cx="24" cy="27" rx="10" ry="6" fill="${bekleyen().length ? '#d93a14' : '#009a54'}"/><ellipse cx="24" cy="24" rx="10" ry="6" fill="${bekleyen().length ? '#ff5a36' : '#00ee7b'}"/>`);
-    const p = (ekip(id) || {}).durum === 'plan', g = p ? '#8da197' : '#00ee7b';
-    return z(`<rect x="23" y="5" width="2" height="7" fill="#8aa297"/><circle cx="24" cy="5.500" r="2.500" fill="${g}"/><rect x="6" y="20" width="5" height="9" rx="2.500" fill="#cfdcd5"/><rect x="37" y="20" width="5" height="9" rx="2.500" fill="#cfdcd5"/><rect x="9" y="11" width="30" height="28" rx="12" fill="#fff"/><rect x="13" y="17" width="22" height="16" rx="7.500" fill="${p ? '#a9bbb1' : '#07190f'}"/><rect x="18" y="21.500" width="4" height="7" rx="2" fill="${p ? '#fff' : g}"/><rect x="26" y="21.500" width="4" height="7" rx="2" fill="${p ? '#fff' : g}"/>${SUS[id] || ''}`, p ? '#eef3f0' : '');
+    const e = h('span.yuz'), z = (ic, bg) => { e.innerHTML = `<svg viewBox="0 0 48 48" width="100%" height="100%" aria-hidden="true" style="stroke:none"><rect width="48" height="48" rx="15" fill="${bg || '#fff0e6'}"/>${ic}</svg>`; return e; };
+    if (id && id.startsWith('d-')) { const m = marka(id.slice(2)); return z(`<rect x="13" y="9" width="22" height="30" rx="4" fill="${m.bos ? '#fff' : '#111b32'}"/><rect x="13" y="9" width="22" height="7" rx="3" fill="${m.renk}"/><g fill="${m.bos ? '#c5c9d2' : '#ff7419'}"><rect x="17" y="20" width="14" height="2.500" rx="1"/><rect x="17" y="25" width="10" height="2.500" rx="1"/><rect x="17" y="30" width="14" height="2.500" rx="1"/></g>`); }
+    if (id && id.startsWith('k-')) return z('<path d="M14 18h20M14 24h20M14 30h12" stroke="#111b32" stroke-width="3" stroke-linecap="round"/><circle cx="33" cy="31" r="5" fill="#ff7419"/>');
+    if (id === 'tugay') return z('<path d="M10 44c1-9 7-12 14-12s13 3 14 12z" fill="#fff"/><circle cx="24" cy="22" r="9" fill="#e3b08a"/><path d="M14.500 21c-1-8 4-11 9.500-11s10.500 3 9.500 11c-2-5-6-5.500-9.500-5.500s-7.500.5-9.500 5.500z" fill="#1d1712"/>', '#ff7419');
+    if (id === 'vitrin') return z('<rect x="15" y="8" width="18" height="32" rx="4" fill="#111b32"/><rect x="17" y="12" width="14" height="24" rx="2" fill="#ff7419"/><path d="M22 20v8l6-4z" fill="#111b32"/>');
+    if (id === 'onay') return z(`<ellipse cx="24" cy="31" rx="14" ry="7" fill="#fff"/><ellipse cx="24" cy="27" rx="10" ry="6" fill="${bekleyen().length ? '#d8401a' : '#2450c4'}"/><ellipse cx="24" cy="24" rx="10" ry="6" fill="${bekleyen().length ? '#ff7419' : '#7fa2ff'}"/>`);
+    const p = (ekip(id) || {}).durum === 'plan', g = p ? '#8d93a1' : '#ff7419';
+    return z(`<rect x="23" y="5" width="2" height="7" fill="#8a91a2"/><circle cx="24" cy="5.500" r="2.500" fill="${g}"/><rect x="6" y="20" width="5" height="9" rx="2.500" fill="#cfd3dc"/><rect x="37" y="20" width="5" height="9" rx="2.500" fill="#cfd3dc"/><rect x="9" y="11" width="30" height="28" rx="12" fill="#fff"/><rect x="13" y="17" width="22" height="16" rx="7.500" fill="${p ? '#a9aebb' : '#111b32'}"/><rect x="18" y="21.500" width="4" height="7" rx="2" fill="${p ? '#fff' : g}"/><rect x="26" y="21.500" width="4" height="7" rx="2" fill="${p ? '#fff' : g}"/>${SUS[id] || ''}`, p ? '#eef0f3' : '');
   }
 
   /* ---------- Panel parçaları ---------- */
@@ -98,12 +98,18 @@
   }
 
   /* ---------- Panel içerikleri ---------- */
+  function kararOzet() {
+    const dz = duzeltmede(), v = verilen(); if (!dz.length && !v.length) return null;
+    const l = (q, c, yol, t) => q.map((x) => h('li', 0, h('span.verdi' + c, 0, cizim(yol)), h('div', 0, kisaAd(x), h('small', 0, marka(x.m).ad + (x.dil ? ', ' + x.dil : '') + '. ' + t(x)))));
+    return h('section', 0, baslik('Karar verdiklerin'), h('ul.verdiler', 0, l(dz, '.dz', DON, () => 'Düzeltmede, yeni sürümü bekleniyor'), l(v, '', TIK, (x) => 'Olur verdin. ' + onaylanan[x.id + x.surum])));
+  }
   function mudurIc() {
     const l = bekleyen(), n = l.length, bos = [...(K.bos || []), ...(K.onay || []).filter((x) => x.gun).map((x) => ({ m: x.m, t: x.gun }))].filter((x) => x.t > simdi()).sort((a, b) => a.t < b.t ? -1 : 1)[0], ilk = n > 8 ? l.slice(0, 6) : l;
     return [
       mudurNotu && mudurNotu.metin && h('div.balon', 0, mudurNotu.metin, h('small', 0, 'Müdür, ' + zamanAd(yerel(new Date(mudurNotu.zaman))))),
       h('div.bekleyen' + (n ? '' : '.yok'), 0, h('b', 0, n), h('strong', 0, n ? 'video onayını bekliyor' : 'Bekleyen video yok'), h('span', 0, bos ? `İlk boş yer: ${marka(bos.m).ad}, ${zamanAd(bos.t)}` : 'Takvimde yakın bir boşluk yok'), n > 0 && h('button.ana', { type: 'button', onclick: () => sec('onay') }, 'İzle ve karar ver')),
-      n > 0 && h('ul.kapi', { 'aria-label': 'Onayını bekleyen videolar' }, ilk.map((x) => h('li', 0, h('button', { type: 'button', onclick: () => oynat(x) }, h('i'), h('div', 0, h('span.gizli', 0, 'İzle: '), kisaAd(x), h('small', 0, marka(x.m).ad + (x.dil ? ', ' + x.dil : '') + (onaylanan[x.id + x.surum] ? '. ' + onaylanan[x.id + x.surum] : '')))))), n > ilk.length && h('li', 0, h('button.hep', { type: 'button', onclick: () => sec('onay') }, h('div', 0, n - ilk.length + ' video daha')))),
+      n > 0 && h('ul.kapi', { 'aria-label': 'Onayını bekleyen videolar' }, ilk.map((x) => h('li', 0, h('button', { type: 'button', onclick: () => oynat(x) }, h('i'), h('div', 0, h('span.gizli', 0, 'İzle: '), kisaAd(x), h('small', 0, marka(x.m).ad + (x.dil ? ', ' + x.dil : '') + (yeniSurum(x) ? '. Düzeltmenin yeni sürümü' : '')))))), n > ilk.length && h('li', 0, h('button.hep', { type: 'button', onclick: () => sec('onay') }, h('div', 0, n - ilk.length + ' video daha')))),
+      kararOzet(),
       h('section', 0, baslik('Önümüzdeki dolu günler'), pilListe(['mt', 'mh', 'hi', 'gu'])),
       h('section', 0, baslik('Sıradaki işler'), isListe(isler(5, ORNEK[D.marka] ? D.marka : null))),
       izlenmeler(true),
@@ -137,24 +143,37 @@
     return [bu.length > 0 && h('ul.onaylar', 0, bu.map(onayKart)), oteki.length > 0 && h('p.oteki', 0, bu.length ? 'Öteki markalar' : m.bos ? 'Yeni markanın videosu henüz yok. Öteki markalardan bekleyenler:' : m.ad + ' için bekleyen yok. Öteki markalar:'), oteki.length > 0 && h('ul.onaylar', 0, oteki.map(onayKart))];
   }
   function onayIc() {
-    const e = ekip('onay'), ol = K.onayli || [], dz = duzeltmede();
-    return [h('p.oz', 0, e.is),
+    const e = ekip('onay'), dz = duzeltmede(), v = verilen(), ol = (K.onayli || []).filter((x) => !v.some((q) => q.id === x.id));
+    return [sonucKutu(), h('p.oz', 0, e.is),
       h('section', 0, baslik('Bekleyen videolar', String(bekleyen().length)), kapiListe()),
-      dz.length > 0 && h('section', 0, baslik('Düzeltme istediklerin', 'yeni sürümü bekliyor'), h('ul.onaylar', 0, dz.map(onayKart))),
-      ol.length > 0 && h('section', 0, baslik('Onayladıkların', 'takvimi bekliyor'), h('ul.isler', 0, ol.map((x) => h('li', 0, h('time', 0, '✓'), h('div', 0, x.ad, h('small', 0, marka(x.m).ad + (x.not ? '. ' + x.not : ''))))))),
-      h('div.bugun', 0, h('b', 0, '“Olur” deyince ne olur?'), 'Onayın kaydedilir, Müdür okuyunca ilgili ekibe iletir. ' + okumaAd() + ' Ekip videoyu boş güne koyunca liste kısalır.'),
+      dz.length > 0 && h('section', 0, baslik('Düzeltmede', dz.length + ' video, yeni sürümü bekleniyor'), h('ul.onaylar', 0, dz.map(onayKart))),
+      v.length + ol.length > 0 && h('section', 0, baslik('Olur verdiklerin', 'takvimi bekliyor'), v.length > 0 && h('ul.onaylar', 0, v.map(onayKart)), ol.length > 0 && h('ul.isler', 0, ol.map((x) => h('li', 0, h('time', 0, '✓'), h('div', 0, x.ad, h('small', 0, marka(x.m).ad + (x.not ? '. ' + x.not : ''))))))),
+      h('div.bugun', 0, h('b', 0, '“Olur” deyince ne olur?'), 'Onayın kaydedilir, Müdür okuyunca ilgili ekibe iletir. ' + okumaAd() + ' Ekip videoyu boş güne koyunca video buradan çıkar.'),
       h('section', 0, baslik('Notların'), notListe('onay', 4))];
   }
   function kapakYeri(x) { const k = h('div.kpk', { mr: marka(x.m).renk }), a = x.kapakAdresi && (kapaklar[x.id + x.surum] ??= x.kapakAdresi); if (a) k.append(h('img', { src: a, alt: '' })); else k.textContent = marka(x.m).ad[0]; return k; }
   const kisaAd = (x) => x.dil ? x.ad.replace(` (${x.dil})`, '') : x.ad;
-  function onayKart(x) { return h('li', 0, kapakYeri(x), h('div', 0, h('strong', 0, kisaAd(x)), h('small', 0, marka(x.m).ad + (x.dil ? ', ' + x.dil : '') + (x.gun ? '. Yeri: ' + zamanAd(x.gun).replace(/ /g, '\u00a0') : ''))), kararDugme(x, true)); }
+  function kartNotu(x) { const y = yeniSurum(x), n = y || duzeltilen.has(x.id + x.surum) && duzeltmeNotu(x); return n ? h('p.istedin', 0, y && h('b', 0, 'Yeni sürüm'), 'İstediğin: “' + istenen(n) + '”') : null; }
+  function onayKart(x) { return h('li', 0, kapakYeri(x), h('div', 0, h('strong', 0, kisaAd(x)), h('small', 0, marka(x.m).ad + (x.dil ? ', ' + x.dil : '') + (x.gun ? '. Yeri: ' + zamanAd(x.gun).replace(/ /g, '\u00a0') : '')), kartNotu(x)), kararDugme(x, true)); }
   function kararDugme(x, izle) {
-    if (duzeltilen.has(x.id + x.surum)) return h('div.karar', 0, izle && h('button', { type: 'button', onclick: () => oynat(x) }, 'İzle'), h('button', { type: 'button', disabled: true }, 'Düzeltme istedin'));
+    const k = x.id + x.surum, izl = izle && h('button', { type: 'button', onclick: () => oynat(x) }, 'İzle');
+    if (duzeltilen.has(k)) return h('div.karar', 0, h('p.verdi.dz', 0, cizim(DON), 'Düzeltmede, yeni sürümü bekleniyor'), izl);
     const duzelt = h('button', { type: 'button', onclick: () => { filmKapat(); D.ref = x.id; sec('onay', { kal: true }); yaziAyarla('“' + x.ad + '” için düzeltme: '); } }, 'Düzelt');
-    const v = onaylanan[x.id + x.surum]; if (v) return h('div.karar', 0, izle && h('button', { type: 'button', onclick: () => oynat(x) }, 'İzle'), h('button', { type: 'button', disabled: true }, v), duzelt);
+    if (onaylanan[k]) return h('div.karar', 0, h('p.verdi', 0, cizim(TIK), 'Olur verdin. ' + onaylanan[k]), izl, duzelt);
     const o = h('button.o', { type: 'button' }, 'Olur'); let s = 0; o.addEventListener('click', () => { if (!s) { s = setTimeout(() => { s = 0; o.className = 'o'; o.textContent = 'Olur'; }, 5000); o.className = 'emin'; o.textContent = 'Evet, takvime girsin'; return; } clearTimeout(s); onayla(x); });
-    return h('div.karar', 0, izle && h('button', { type: 'button', onclick: () => oynat(x) }, 'İzle'), o, duzelt);
+    return h('div.karar', 0, izl, o, duzelt);
   }
+  /* Son kararın sonucu listenin üstünde iki dakika durur: dokununca ne olduğu belli olsun. */
+  function sonucYaz(tur, x, hata) { sonuc = { tur, ad: kisaAd(x), hata, an: Date.now() }; hepsiniTazele(); }
+  function sonucKutu() {
+    if (!sonuc || Date.now() - sonuc.an > 120000) return null; const n = bekleyen().length, kalan = n ? ` Bekleyen ${n} video kaldı.` : ' Bekleyen video kalmadı.';
+    return h('div.sonuc.' + sonuc.tur, { role: 'status' }, cizim(sonuc.tur === 'olur' ? TIK : sonuc.tur === 'dz' ? DON : 'M8 4.500v4.200M8 11.500h.01'), h('div', 0, h('b', 0, sonuc.tur === 'olur' ? 'Olur verdin' : sonuc.tur === 'dz' ? 'Düzeltmeye gitti' : 'Gönderilemedi'), '“' + sonuc.ad + '”. ' + (sonuc.tur === 'olur' ? 'Takvime girecek.' + kalan : sonuc.tur === 'dz' ? 'Yeni sürümü gelince burada yeniden olurunu bekler.' + kalan : sonuc.hata)));
+  }
+  const istenen = (n) => n.metin.replace(/^“[^”]*” için düzeltme:\s*/, '');
+  const kararNotu = (x) => notlar.filter((n) => n.video === x.id && n.tur !== 'not').sort((a, b) => a.zaman < b.zaman ? 1 : -1);
+  const duzeltmeNotu = (x) => kararNotu(x).find((n) => n.tur === 'duzelt' && n.surum === x.surum);
+  /* Düzeltme istenen videonun yeni sürümü geldiyse o düzeltme notu, gelmediyse boş. */
+  const yeniSurum = (x) => { const n = kararNotu(x)[0]; return n && n.tur === 'duzelt' && n.surum !== x.surum ? n : null; };
   function vitrinIc() {
     const e = ekip('vitrin'), l = [['ig', 'Instagram'], ['yt', 'YouTube'], ['tt', 'TikTok']], ms = D.marka ? [marka(D.marka)] : MARKALAR;
     return [h('p.oz', 0, e.is), izlenmeler(), ...ms.map((m) => h('section', { mr: m.renk }, h('h3.mk', 0, m.ad), h('ul.kayn', 0, l.map(([id, ad]) => { const v = durumOku(KAYNAKLAR.find((k) => k.id === id), m.id); return h('li', 0, h('button', { type: 'button', onclick: () => sec('k-' + id) }, h('b', 0, nk(v.d), ad), h('span.t', 0, v.t))); })))), dizin(), h('section', 0, baslik('Notların'), notListe('vitrin', 4))];
@@ -271,18 +290,18 @@
   }
   async function yenidenGonder(x) { const r = await gonder(x); if (r.ok) { durumSoyle('Kaydedildi. ' + okumaAd(), 'iyi'); ucus(); } else durumSoyle('Yine gönderilemedi. ' + r.hata, 'kotu'); }
   /* Bir videonun son sözü geçerlidir: onaydan sonra düzeltme istendiyse onay düşer. Açık düzeltme varken o sürüme yeniden onay verilmez. */
-  function onaylariCikar() { onaylanan = {}; duzeltilen = new Set(notlar.filter((n) => n.tur === 'duzelt' && !['yapildi', 'reddedildi'].includes(n.durum)).map((n) => n.video + n.surum)); for (const n of notlar) if (n.tur === 'onay' && n.durum !== 'reddedildi') onaylanan[n.video + n.surum] = n.durum === 'bekliyor' ? 'Onayın kaydedildi' : n.durum === 'yapildi' ? 'Takvime girdi' : 'Onayın Müdür’de'; }
+  function onaylariCikar() { onaylanan = {}; duzeltilen = new Set(notlar.filter((n) => n.tur === 'duzelt' && !['yapildi', 'reddedildi'].includes(n.durum)).map((n) => n.video + n.surum)); for (const n of notlar) if (n.tur === 'onay' && n.durum !== 'reddedildi') onaylanan[n.video + n.surum] = n.durum === 'bekliyor' ? 'Onayın kaydedildi.' : n.durum === 'yapildi' ? 'Takvime girdi.' : n.durum === 'ajanda' ? 'Müdür ekibe iletti.' : 'Müdür okudu.'; }
   function ucus() { if (!sahneVar || D.sekme !== 'sahne' || D.takip) return; const g = D.secili; if (dar.matches) halYap('kapali'); Sahne.odak('mudur'); Sahne.ucur('tugay', 'mudur').then(() => setTimeout(() => { if (D.secili !== g || D.takip) return; if (dar.matches) halYap('yarim'); if (g) Sahne.odak(g); else Sahne.sigdir(); }, 1100)); }
   $('oneri').addEventListener('pointerdown', (e) => e.preventDefault()); let gonderiliyor = false;
   $('yaz').addEventListener('submit', async (e) => {
     e.preventDefault(); const m = yazi.value.trim(); if (!m || gonderiliyor) { yazi.focus(); return; }
-    gonderiliyor = true; $('gonder').disabled = true; durumSoyle('Gönderiliyor.'); const kutu = yaziKutu, x = kutu === 'onay' && D.ref && m.includes('düzeltme') ? (K.onay || []).find((q) => q.id === D.ref) : null; const r = await notGonder(m, x ? { video: x, tur: 'duzelt' } : {}); gonderiliyor = false; $('gonder').disabled = false;
-    if (r.ok) { D.taslak[kutu] = ''; D.ref = null; if (yaziKutu === kutu) { yazi.value = ''; boyla(); } durumSoyle('Kaydedildi. ' + okumaAd(), 'iyi'); yazi.blur(); ucus(); } else durumSoyle('Gönderilemedi. ' + r.hata, 'kotu');
+    gonderiliyor = true; $('gonder').disabled = true; durumSoyle('Gönderiliyor.'); const kutu = yaziKutu, x = kutu === 'onay' && D.ref && m.includes('düzeltme') ? (K.onay || []).find((q) => q.id === D.ref) : null; const r = await notGonder(m, x ? { video: x, tur: 'duzelt' } : {}); if (x && r.ok) sonucYaz('dz', x); gonderiliyor = false; $('gonder').disabled = false;
+    if (r.ok) { D.taslak[kutu] = ''; D.ref = null; if (yaziKutu === kutu) { yazi.value = ''; boyla(); } durumSoyle('Kaydedildi. ' + okumaAd(), 'iyi'); yazi.blur(); if (!x) ucus(); } else durumSoyle('Gönderilemedi. ' + r.hata, 'kotu');
   });
   yazi.addEventListener('input', () => { D.taslak[yaziKutu] = yazi.value; boyla(); if (/iyi|kotu/.test(yaziDurum.className)) durumSoyle(); }); yazi.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); $('yaz').requestSubmit(); } });
   async function onayla(x) {
-    const k = x.id + x.surum; onaylanan[k] = 'Gönderiliyor'; tazeleKarar(x); const r = await notGonder(`Onaylıyorum: “${x.ad}”${x.dil ? ' (' + marka(x.m).ad + ', ' + x.dil + ')' : ''} takvime girsin.`, { kutu: 'onay', video: x, tur: 'onay' });
-    if (!r.ok) { delete onaylanan[k]; for (const [id, n] of Object.entries(gecici)) if (n.tur === 'onay' && n.video === x.id) delete gecici[id]; } tazeleKarar(x); if (!r.ok) { durumSoyle('Onay gönderilemedi. ' + r.hata, 'kotu'); $('oynatAlt').textContent = 'Onay gönderilemedi. ' + r.hata; }
+    const k = x.id + x.surum; onaylanan[k] = 'Gönderiliyor.'; hepsiniTazele(); tazeleKarar(x); const r = await notGonder(`Onaylıyorum: “${x.ad}”${x.dil ? ' (' + marka(x.m).ad + ', ' + x.dil + ')' : ''} takvime girsin.`, { kutu: 'onay', video: x, tur: 'onay' });
+    if (!r.ok) { delete onaylanan[k]; for (const [id, n] of Object.entries(gecici)) if (n.tur === 'onay' && n.video === x.id) delete gecici[id]; } sonucYaz(r.ok ? 'olur' : 'hata', x, r.hata); tazeleKarar(x); if (!r.ok) { durumSoyle('Onay gönderilemedi. ' + r.hata, 'kotu'); $('oynatAlt').textContent = 'Onay gönderilemedi. ' + r.hata; }
   }
   function tazeleKarar(x) { if (D.secili === 'onay') panelCiz(); if ($('oynat').open && filmde === x) $('oynatKarar').replaceChildren(...kararDugme(x).childNodes); }
   function notCiz() { const s = {}; tumNotlar().forEach((n) => { if (!['yapildi', 'reddedildi'].includes(n.durum)) s[n.kutu] = (s[n.kutu] || 0) + 1; }); if (sahneVar) Sahne.notlar(s); if (!D.takip) panelCiz(); }
