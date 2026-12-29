@@ -3,7 +3,7 @@ import { useState } from "react";
 import { DURUM_ADI, type OlurVideo } from "@/lib/olurTipleri";
 import { useIzle, VideoKarti } from "./Izle";
 
-const SIRA = ["bekliyor", "verildi", "sirada", "yayinda", "sorun"] as const;
+const SIRA = ["bekliyor", "verildi", "duzeltmede", "sirada", "yayinda", "sorun"] as const;
 
 export function VideoListesi({ videolar }: { videolar: OlurVideo[] }) {
   const [suz, setSuz] = useState<OlurVideo["durum"] | null>(null), [ac, izle] = useIzle();

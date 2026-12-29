@@ -13,7 +13,7 @@
 
   /* ---------- Durum ---------- */
   const D = { sekme: 'sahne', secili: null, marka: null, takip: null, suz: false, acikKaynak: null, taslak: {}, ref: null };
-  const kapaklar = {}; let K = AJANS_ILK.kayit, kayitZamani = AJANS_ILK.kayitZamani, notlar = [], gecici = {}, mudurNotu = null, bagDurum = {}, onaylanan = {}, bagli = true;
+  const kapaklar = {}; let K = AJANS_ILK.kayit, kayitZamani = AJANS_ILK.kayitZamani, notlar = [], gecici = {}, mudurNotu = null, bagDurum = {}, onaylanan = {}, duzeltilen = new Set(), bagli = true;
   const ekip = (id) => EKIP.find((e) => e.id === id), marka = (id) => MARKALAR.find((m) => m.id === id);
   const durumOku = (k, m) => { const o = bagDurum[k.id] && bagDurum[k.id][m]; return o ? { d: BAG[o.d] ? o.d : k.h[m].d, t: String(o.t || k.h[m].t) } : k.h[m]; };
   function adBul(id) { if (!id) return 'Müdür'; if (id[1] === '-' && id[0] === 'd') return (marka(id.slice(2)) || {}).ad + ' dolabı'; if (id[1] === '-' && id[0] === 'k') return (KAYNAKLAR.find((k) => k.id === id.slice(2)) || {}).ad; return (ekip(id) || {}).ad || id; }
@@ -46,7 +46,8 @@
     const iz = K.izlenme && MARKALAR.map((m) => ({ ad: m.ad, renk: m.renk, n: K.izlenme.hesaplar.filter((x) => x.m === m.id).reduce((a, x) => a + (x.n || 0), 0) })).filter((x) => x.n).sort((a, b) => b.n - a.n);
     return { onay: bekleyen().length, marka: mk, kredi: K.kredi, izlenme: iz, siradaki: i && { saat: i.t.slice(11), ad: i.tur ? i.ad : marka(i.m).ad + ' yayını', kalan: kalan(i.t) } };
   }
-  const bekleyen = () => (K.onay || []);
+  /* Düzeltmesi istenen sürüm onay beklemez; yeni sürüm gelince video yeniden listeye girer. */
+  const duzeltmede = () => (K.onay || []).filter((x) => duzeltilen.has(x.id + x.surum)), bekleyen = () => (K.onay || []).filter((x) => !duzeltilen.has(x.id + x.surum));
 
   /* ---------- Yüzler ---------- */
   const SUS = {
@@ -98,7 +99,7 @@
 
   /* ---------- Panel içerikleri ---------- */
   function mudurIc() {
-    const l = bekleyen(), n = l.length, bos = [...(K.bos || []), ...l.filter((x) => x.gun).map((x) => ({ m: x.m, t: x.gun }))].filter((x) => x.t > simdi()).sort((a, b) => a.t < b.t ? -1 : 1)[0], ilk = n > 8 ? l.slice(0, 6) : l;
+    const l = bekleyen(), n = l.length, bos = [...(K.bos || []), ...(K.onay || []).filter((x) => x.gun).map((x) => ({ m: x.m, t: x.gun }))].filter((x) => x.t > simdi()).sort((a, b) => a.t < b.t ? -1 : 1)[0], ilk = n > 8 ? l.slice(0, 6) : l;
     return [
       mudurNotu && mudurNotu.metin && h('div.balon', 0, mudurNotu.metin, h('small', 0, 'Müdür, ' + zamanAd(yerel(new Date(mudurNotu.zaman))))),
       h('div.bekleyen' + (n ? '' : '.yok'), 0, h('b', 0, n), h('strong', 0, n ? 'video onayını bekliyor' : 'Bekleyen video yok'), h('span', 0, bos ? `İlk boş yer: ${marka(bos.m).ad}, ${zamanAd(bos.t)}` : 'Takvimde yakın bir boşluk yok'), n > 0 && h('button.ana', { type: 'button', onclick: () => sec('onay') }, 'İzle ve karar ver')),
@@ -136,9 +137,10 @@
     return [bu.length > 0 && h('ul.onaylar', 0, bu.map(onayKart)), oteki.length > 0 && h('p.oteki', 0, bu.length ? 'Öteki markalar' : m.bos ? 'Yeni markanın videosu henüz yok. Öteki markalardan bekleyenler:' : m.ad + ' için bekleyen yok. Öteki markalar:'), oteki.length > 0 && h('ul.onaylar', 0, oteki.map(onayKart))];
   }
   function onayIc() {
-    const e = ekip('onay'), ol = K.onayli || [];
+    const e = ekip('onay'), ol = K.onayli || [], dz = duzeltmede();
     return [h('p.oz', 0, e.is),
       h('section', 0, baslik('Bekleyen videolar', String(bekleyen().length)), kapiListe()),
+      dz.length > 0 && h('section', 0, baslik('Düzeltme istediklerin', 'yeni sürümü bekliyor'), h('ul.onaylar', 0, dz.map(onayKart))),
       ol.length > 0 && h('section', 0, baslik('Onayladıkların', 'takvimi bekliyor'), h('ul.isler', 0, ol.map((x) => h('li', 0, h('time', 0, '✓'), h('div', 0, x.ad, h('small', 0, marka(x.m).ad + (x.not ? '. ' + x.not : ''))))))),
       h('div.bugun', 0, h('b', 0, '“Olur” deyince ne olur?'), 'Onayın kaydedilir, Müdür okuyunca ilgili ekibe iletir. ' + okumaAd() + ' Ekip videoyu boş güne koyunca liste kısalır.'),
       h('section', 0, baslik('Notların'), notListe('onay', 4))];
@@ -147,6 +149,7 @@
   const kisaAd = (x) => x.dil ? x.ad.replace(` (${x.dil})`, '') : x.ad;
   function onayKart(x) { return h('li', 0, kapakYeri(x), h('div', 0, h('strong', 0, kisaAd(x)), h('small', 0, marka(x.m).ad + (x.dil ? ', ' + x.dil : '') + (x.gun ? '. Yeri: ' + zamanAd(x.gun).replace(/ /g, '\u00a0') : ''))), kararDugme(x, true)); }
   function kararDugme(x, izle) {
+    if (duzeltilen.has(x.id + x.surum)) return h('div.karar', 0, izle && h('button', { type: 'button', onclick: () => oynat(x) }, 'İzle'), h('button', { type: 'button', disabled: true }, 'Düzeltme istedin'));
     const duzelt = h('button', { type: 'button', onclick: () => { filmKapat(); D.ref = x.id; sec('onay', { kal: true }); yaziAyarla('“' + x.ad + '” için düzeltme: '); } }, 'Düzelt');
     const v = onaylanan[x.id + x.surum]; if (v) return h('div.karar', 0, izle && h('button', { type: 'button', onclick: () => oynat(x) }, 'İzle'), h('button', { type: 'button', disabled: true }, v), duzelt);
     const o = h('button.o', { type: 'button' }, 'Olur'); let s = 0; o.addEventListener('click', () => { if (!s) { s = setTimeout(() => { s = 0; o.className = 'o'; o.textContent = 'Olur'; }, 5000); o.className = 'emin'; o.textContent = 'Evet, takvime girsin'; return; } clearTimeout(s); onayla(x); });
@@ -263,17 +266,17 @@
   }
   async function gonder(n) {
     yazim++; n.durum = 'gonderiliyor'; gecici[n.id] = n; notCiz();
-    try { const { not } = await istek('', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ kutu: n.kutu, kutu_ad: n.kutuAd, marka: n.marka || null, tur: n.tur, metin: n.metin, video: n.video || null, surum: n.surum || null }) }); yazim++; delete gecici[n.id]; notlar = [notOku(not), ...notlar.filter((q) => q.id !== not.id)]; onaylariCikar(); notCiz(); return { ok: true }; }
+    try { const { not } = await istek('', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ kutu: n.kutu, kutu_ad: n.kutuAd, marka: n.marka || null, tur: n.tur, metin: n.metin, video: n.video || null, surum: n.surum || null }) }); yazim++; delete gecici[n.id]; notlar = [notOku(not), ...notlar.filter((q) => q.id !== not.id)]; onaylariCikar(); hepsiniTazele(); notCiz(); return { ok: true }; }
     catch (e) { n.durum = 'hata'; notCiz(); return { hata: e.message }; }
   }
   async function yenidenGonder(x) { const r = await gonder(x); if (r.ok) { durumSoyle('Kaydedildi. ' + okumaAd(), 'iyi'); ucus(); } else durumSoyle('Yine gönderilemedi. ' + r.hata, 'kotu'); }
-  /* Bir videonun son sözü geçerlidir: onaydan sonra düzeltme istendiyse düğmeler geri gelir. */
-  function onaylariCikar() { onaylanan = {}; for (const n of notlar) if (n.tur === 'onay' && n.durum !== 'reddedildi') onaylanan[n.video + n.surum] = n.durum === 'bekliyor' ? 'Onayın kaydedildi' : n.durum === 'yapildi' ? 'Takvime girdi' : 'Onayın Müdür’de'; }
+  /* Bir videonun son sözü geçerlidir: onaydan sonra düzeltme istendiyse onay düşer. Açık düzeltme varken o sürüme yeniden onay verilmez. */
+  function onaylariCikar() { onaylanan = {}; duzeltilen = new Set(notlar.filter((n) => n.tur === 'duzelt' && !['yapildi', 'reddedildi'].includes(n.durum)).map((n) => n.video + n.surum)); for (const n of notlar) if (n.tur === 'onay' && n.durum !== 'reddedildi') onaylanan[n.video + n.surum] = n.durum === 'bekliyor' ? 'Onayın kaydedildi' : n.durum === 'yapildi' ? 'Takvime girdi' : 'Onayın Müdür’de'; }
   function ucus() { if (!sahneVar || D.sekme !== 'sahne' || D.takip) return; const g = D.secili; if (dar.matches) halYap('kapali'); Sahne.odak('mudur'); Sahne.ucur('tugay', 'mudur').then(() => setTimeout(() => { if (D.secili !== g || D.takip) return; if (dar.matches) halYap('yarim'); if (g) Sahne.odak(g); else Sahne.sigdir(); }, 1100)); }
   $('oneri').addEventListener('pointerdown', (e) => e.preventDefault()); let gonderiliyor = false;
   $('yaz').addEventListener('submit', async (e) => {
     e.preventDefault(); const m = yazi.value.trim(); if (!m || gonderiliyor) { yazi.focus(); return; }
-    gonderiliyor = true; $('gonder').disabled = true; durumSoyle('Gönderiliyor.'); const kutu = yaziKutu, x = kutu === 'onay' && D.ref && m.includes('düzeltme') ? bekleyen().find((q) => q.id === D.ref) : null; const r = await notGonder(m, x ? { video: x, tur: 'duzelt' } : {}); gonderiliyor = false; $('gonder').disabled = false;
+    gonderiliyor = true; $('gonder').disabled = true; durumSoyle('Gönderiliyor.'); const kutu = yaziKutu, x = kutu === 'onay' && D.ref && m.includes('düzeltme') ? (K.onay || []).find((q) => q.id === D.ref) : null; const r = await notGonder(m, x ? { video: x, tur: 'duzelt' } : {}); gonderiliyor = false; $('gonder').disabled = false;
     if (r.ok) { D.taslak[kutu] = ''; D.ref = null; if (yaziKutu === kutu) { yazi.value = ''; boyla(); } durumSoyle('Kaydedildi. ' + okumaAd(), 'iyi'); yazi.blur(); ucus(); } else durumSoyle('Gönderilemedi. ' + r.hata, 'kotu');
   });
   yazi.addEventListener('input', () => { D.taslak[yaziKutu] = yazi.value; boyla(); if (/iyi|kotu/.test(yaziDurum.className)) durumSoyle(); }); yazi.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); $('yaz').requestSubmit(); } });
