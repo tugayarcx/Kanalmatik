@@ -65,9 +65,11 @@ async function ajansKapisi(bugun: string) {
   const v = await ekranVerisi(true, null).catch((e) => (console.error("ajans verisi okunamadı", e), null));
   const s = ajansSema.parse({ markalar: v?.icerik?.MARKALAR, onay: v?.kayit?.onay, mudur: v?.mudur });
   const ad = new Map(s.markalar.map((m) => [m.id, m.ad]));
-  const verilen = new Set((v?.notlar ?? []).filter((n) => n.tur === "onay" && ACIK_NOT.includes(n.durum)).map((n) => `${n.video}|${n.surum}`));
+  const acik = (tur: string) => new Set((v?.notlar ?? []).filter((n) => n.tur === tur && ACIK_NOT.includes(n.durum)).map((n) => `${n.video}|${n.surum}`));
+  const verilen = acik("onay"), duzeltmede = acik("duzelt");
+  const durum = (k: string) => duzeltmede.has(k) ? "duzeltmede" : verilen.has(k) ? "verildi" : "bekliyor";
   const videolar = s.onay.map((x): OlurVideo => ({ id: x.id, ad: x.ad, marka: ad.get(x.m) ?? "", dil: x.dil, kapak: x.kapakAdresi ?? null, video: null, link: null,
-    yer: x.gun ? neZaman(x.gun, bugun) : x.dil, durum: verilen.has(`${x.id}|${x.surum}`) ? "verildi" : "bekliyor", karar: { tur: "ajans", surum: x.surum, m: x.m } }));
+    yer: x.gun ? neZaman(x.gun, bugun) : x.dil, durum: durum(`${x.id}|${x.surum}`), karar: { tur: "ajans", surum: x.surum, m: x.m } }));
   return { videolar, mudur: s.mudur && { metin: s.mudur.metin, zaman: s.mudur.zaman ? neZaman(yerel(new Date(s.mudur.zaman)), bugun) : "" } };
 }
 
@@ -95,8 +97,8 @@ export async function olurVerisi(o: Oturum) {
   }
   const kapida = [...istekler, ...(ajans?.videolar ?? [])], takvim = alanlar.flatMap((a) => paylasimlar(a, simdi, bugun));
   const sira = (d: OlurVideo["durum"]) => [...kapida, ...takvim].filter((v) => v.durum === d);
-  const bekleyen = sira("bekliyor"), verilen = sira("verildi"), sirada = sira("sirada").sort(once);
-  durak.olur = bekleyen.length; durak.yayin = verilen.length + sirada.length;
+  const bekleyen = sira("bekliyor"), verilen = sira("verildi"), duzeltmede = sira("duzeltmede"), sirada = sira("sirada").sort(once);
+  durak.kurgu += duzeltmede.length; durak.olur = bekleyen.length; durak.yayin = verilen.length + sirada.length;
 
   const kanal = new Map<string, GunSatiri>();
   for (const { d, alan } of alanlar) for (const h of d.hesaplar) {
@@ -105,7 +107,7 @@ export async function olurVerisi(o: Oturum) {
   }
   return {
     yonetici, tarih: gunAdi(bugun, { day: "numeric", month: "long", weekday: "long" }), durak, toplam: Object.values(durak).reduce((a, b) => a + b, 0),
-    bekleyen, videolar: [...bekleyen, ...verilen, ...sirada, ...sira("sorun"), ...sira("yayinda").sort((a, b) => once(b, a))],
+    bekleyen, videolar: [...bekleyen, ...verilen, ...sirada, ...duzeltmede, ...sira("sorun"), ...sira("yayinda").sort((a, b) => once(b, a))],
     siradaki: sirada[0] ? `Sıradaki yayın ${sirada[0].yer}, ${sirada[0].marka}.` : "Takvimde bekleyen yayın yok.",
     gunler: [...kanal.values()], mudur: ajans?.mudur ?? null, hesapVar: kanal.size > 0, tazeleniyor: alanlar.some((a) => a.tazeleniyor),
   };

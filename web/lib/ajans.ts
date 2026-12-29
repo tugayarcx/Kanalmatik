@@ -45,11 +45,14 @@ async function onayListesi(): Promise<Onay[]> {
 /** Ekranın verisi. `bilinen` tarayıcıdaki kaydın zamanıdır: kayıt değişmediyse yeniden gönderilmez. */
 export async function ekranVerisi(tam: boolean, bilinen: string | null) {
   const db = yoneticiIstemci();
-  const [{ data: belgeler, error }, { data: notlar, error: e2 }] = await Promise.all([
+  const [{ data: belgeler, error }, { data: son, error: e2 }, { data: acik, error: e3 }] = await Promise.all([
     db.from("ajans_belgeler").select("ad, veri, guncelleme").in("ad", BELGELER.filter((b) => tam || b !== "icerik")),
     db.from("ajans_notlar").select(NOT_SUTUNLARI).order("zaman", { ascending: false }).limit(80),
+    db.from("ajans_notlar").select(NOT_SUTUNLARI).in("tur", ["onay", "duzelt"]).in("durum", ACIK_NOT).order("zaman", { ascending: false }),
   ]);
-  if (error || e2) throw new Error((error || e2)!.message);
+  if (error || e2 || e3) throw new Error((error || e2 || e3)!.message);
+  // Açık karar eski de olsa gelir: son 80 notun dışında kalırsa video yeniden onay bekliyor görünürdü.
+  const gelen = new Set(son.map((n) => n.id)), notlar = [...son, ...acik.filter((n) => !gelen.has(n.id))];
   const b = Object.fromEntries(belgeler.map((x) => [x.ad, x])), kayitZamani: string | null = b.kayit?.guncelleme ?? null;
   let kayit = null;
   if (b.kayit && (tam || kayitZamani !== bilinen)) {
@@ -73,7 +76,7 @@ export const notSema = z.object({
   tur: z.enum(["not", "duzelt", "onay"]), metin: z.string().trim().min(1).max(1800), video: z.string().regex(VIDEO_ID).nullish(), surum: z.string().regex(SURUM).nullish(),
 }).refine((n) => n.tur === "not" || (n.video && n.surum), "video ve sürüm gerekli");
 
-/** Notu yazar. Onay yalnız o an bekleyen videonun ekranda görülen sürümüne verilebilir; sonradan istenen düzeltme önceki onayı düşürür. */
+/** Notu yazar. Onay yalnız o an bekleyen videonun ekranda görülen sürümüne verilebilir; sonradan istenen düzeltme önceki onayı düşürür, düzeltme açıkken aynı sürüme onay verilemez. */
 export async function notYaz(n: z.infer<typeof notSema>, yazan: string) {
   const db = yoneticiIstemci();
   if (n.tur !== "not") {
@@ -81,6 +84,9 @@ export async function notYaz(n: z.infer<typeof notSema>, yazan: string) {
     if (!x || x.surum !== n.surum) return { hata: "Bu video değişti ya da listeden çıktı. Sayfayı yenileyip yeniden izle.", durum: 409 };
     const acik = db.from("ajans_notlar").select(NOT_SUTUNLARI).eq("tur", "onay").eq("video", x.id).in("durum", ACIK_NOT);
     if (n.tur === "onay") {
+      const { data: duzeltme, error: hata } = await db.from("ajans_notlar").select("id").eq("tur", "duzelt").eq("video", x.id).eq("surum", x.surum).in("durum", ACIK_NOT).limit(1);
+      if (hata) return { hata: hata.message, durum: 500 };
+      if (duzeltme.length) return { hata: "Bu video için düzeltme istedin. Yeni sürümü gelince onaylayabilirsin.", durum: 409 };
       const { data, error } = await acik.eq("surum", x.surum).limit(1);
       if (error) return { hata: error.message, durum: 500 };
       if (data.length) return { not: data[0] };
