@@ -40,9 +40,10 @@
     for (const y of K.yayin || []) { if (yalniz && y.m !== yalniz) continue; const k = y.t + y.m + y.ad; (gr[k] = gr[k] || { t: y.t, m: y.m, ad: y.ad, dil: [] }).dil.push(y.dil); }
     return l.concat(Object.values(gr)).filter((x) => x.t > s).sort((a, c) => a.t < c.t ? -1 : a.t > c.t ? 1 : 0).slice(0, n);
   }
+  const pilSira = () => MARKALAR.filter((m) => !m.bos).map((m) => m.id);
   const gunSayisi = (m) => K.son && K.son[m] ? Math.max(0, gunFark(simdi().slice(0, 10), K.son[m])) : 0;
   function sahneVerisi() {
-    const mk = {}; ['mt', 'mh', 'hi', 'gu'].forEach((m) => { mk[m] = { gun: gunSayisi(m) }; }); const i = isler(1)[0];
+    const mk = {}; pilSira().forEach((m) => { mk[m] = { gun: gunSayisi(m) }; }); const i = isler(1)[0];
     const iz = K.izlenme && MARKALAR.map((m) => ({ ad: m.ad, renk: m.renk, n: K.izlenme.hesaplar.filter((x) => x.m === m.id).reduce((a, x) => a + (x.n || 0), 0) })).filter((x) => x.n).sort((a, b) => b.n - a.n);
     return { onay: bekleyen().length, marka: mk, kredi: K.kredi, izlenme: iz, siradaki: i && { saat: i.t.slice(11), ad: i.tur ? i.ad : marka(i.m).ad + ' yayını', kalan: kalan(i.t) } };
   }
@@ -110,7 +111,7 @@
       h('div.bekleyen' + (n ? '' : '.yok'), 0, h('b', 0, n), h('strong', 0, n ? 'video onayını bekliyor' : 'Bekleyen video yok'), h('span', 0, bos ? `İlk boş yer: ${marka(bos.m).ad}, ${zamanAd(bos.t)}` : 'Takvimde yakın bir boşluk yok'), n > 0 && h('button.ana', { type: 'button', onclick: () => sec('onay') }, 'İzle ve karar ver')),
       n > 0 && h('ul.kapi', { 'aria-label': 'Onayını bekleyen videolar' }, ilk.map((x) => h('li', 0, h('button', { type: 'button', onclick: () => oynat(x) }, h('i'), h('div', 0, h('span.gizli', 0, 'İzle: '), kisaAd(x), h('small', 0, marka(x.m).ad + (x.dil ? ', ' + x.dil : '') + (yeniSurum(x) ? '. Düzeltmenin yeni sürümü' : '')))))), n > ilk.length && h('li', 0, h('button.hep', { type: 'button', onclick: () => sec('onay') }, h('div', 0, n - ilk.length + ' video daha')))),
       kararOzet(),
-      h('section', 0, baslik('Önümüzdeki dolu günler'), pilListe(['mt', 'mh', 'hi', 'gu'])),
+      h('section', 0, baslik('Önümüzdeki dolu günler'), pilListe(pilSira())),
       h('section', 0, baslik('Sıradaki işler'), isListe(isler(5, ORNEK[D.marka] ? D.marka : null))),
       izlenmeler(true),
       h('section', 0, baslik('Kalan kredi', 'ayrı ayrı yazılır'), krediler()),
@@ -197,7 +198,7 @@
       e.durum === 'plan' && h('div.gerek', 0, h('b', 0, 'Henüz çalışmıyor. '), e.bugun.replace(/^Yok\. /, '')),
       e.id === 'analist' && izlenmeler(),
       e.id === 'muhasebe' && h('section', 0, baslik('Kalan kredi', 'ayrı ayrı yazılır'), krediler()),
-      e.id === 'yayin' && h('section', 0, baslik('Dolu günler'), pilListe(ORNEK[D.marka] ? [D.marka] : ['mt', 'mh', 'hi', 'gu'])),
+      e.id === 'yayin' && h('section', 0, baslik('Dolu günler'), pilListe(pilSira().includes(D.marka) ? [D.marka] : pilSira())),
       e.id === 'denetci' && h('section', 0, baslik('Üç kapısı'), h('ul.isler', 0, AKIS.filter((a) => a.kim).map((a, i) => h('li', 0, h('time', 0, i + 1 + '.'), h('div', 0, a.ad.split(': ')[1][0].toLocaleUpperCase('tr') + a.ad.split(': ')[1].slice(1), h('small', 0, a.is)))))),
       h('section', 0, baslik('Ne alır, kimden?'), hatListe(e.alir)), h('section', 0, baslik('Ne verir, kime?'), hatListe(e.verir)),
       geri.length > 0 && h('section', 0, baslik('İş ne zaman geri döner?'), h('ul.donus.kucuk', 0, geri.map((q) => h('li', 0, cizim(DON), h('span', 0, q.ne))))),
