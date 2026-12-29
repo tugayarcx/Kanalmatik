@@ -23,12 +23,13 @@ async function kararVer(v: OlurVideo, duzeltme: string | null) {
 }
 
 /** Olur ve Düzelt düğmeleri. Olur takvime soktuğu için bir kez daha sorar. */
-export function Karar({ v, buyuk }: { v: OlurVideo; buyuk?: boolean }) {
-  const [hal, setHal] = useState<"soru" | "emin" | "duzelt" | "bitti">("soru"), [yazi, setYazi] = useState(""), [hata, setHata] = useState(""), [mesgul, setMesgul] = useState(false), yol = useRouter();
+export type Sonuc = { ad: string; olur: boolean };
+export function Karar({ v, buyuk, bitti }: { v: OlurVideo; buyuk?: boolean; bitti?: (s: Sonuc) => void }) {
+  const [hal, setHal] = useState<"soru" | "emin" | "duzelt" | "bitti">("soru"), [yazi, setYazi] = useState(""), [hata, setHata] = useState(""), [mesgul, setMesgul] = useState(false), [olur, setKarar] = useState(true), yol = useRouter();
   if (!v.karar) return <p className="olur-not">Onay bekliyor.</p>;
   const gonder = async (duzeltme: string | null) => {
     setMesgul(true); setHata("");
-    try { await kararVer(v, duzeltme); setHal("bitti"); yol.refresh(); } catch (e) { setHata((e as Error).message); } finally { setMesgul(false); }
+    try { await kararVer(v, duzeltme); setHal("bitti"); setKarar(duzeltme === null); bitti?.({ ad: v.ad, olur: duzeltme === null }); yol.refresh(); } catch (e) { setHata((e as Error).message); } finally { setMesgul(false); }
   };
   const geri = <button type="button" className="ob-ikincil" disabled={mesgul} onClick={() => { setHal("soru"); setHata(""); }}>Vazgeç</button>;
   return (
@@ -40,7 +41,7 @@ export function Karar({ v, buyuk }: { v: OlurVideo; buyuk?: boolean }) {
           <label>Ne değişsin?<textarea rows={2} maxLength={600} autoFocus value={yazi} onChange={(e) => setYazi(e.target.value)} placeholder="Örnek: son cümle daha yavaş okunsun" /></label>
           <div className="karar-sira"><button type="submit" className="dugme" disabled={mesgul || !yazi.trim()}>Gönder</button>{geri}</div>
         </form>)}
-      {hal === "bitti" && <p className="olur-not" role="status">Kaydedildi.</p>}
+      {hal === "bitti" && <p className={"karar-oldu" + (olur ? "" : " dz")} role="status">{olur ? "Olur verdin, takvime girecek." : "Düzeltmeye gitti, yeni sürümü bekleniyor."}</p>}
       {hata && <p className="mesaj hata" role="alert">{hata}</p>}
     </div>
   );
@@ -52,6 +53,9 @@ export function Kapak({ v }: { v: OlurVideo }) {
   return <span className="kapak">{v.kapak ? <img src={v.kapak} alt="" loading="lazy" /> : v.video ? <video src={v.video + "#t=1"} muted playsInline preload="metadata" tabIndex={-1} aria-hidden="true" /> : <span className="kapak-yok">{v.marka}</span>}{izlenir && <Oynat />}</span>;
 }
 export const Rozet = ({ v }: { v: OlurVideo }) => <span className={"dr dr-" + v.durum}>{DURUM_ADI[v.durum]}</span>;
+
+/** İstenen düzeltme; yeni sürümü geldiyse bunu da söyler. */
+export const Istenen = ({ v }: { v: OlurVideo }) => v.istenen ? <p className="istenen">{v.durum === "bekliyor" && <b>Yeni sürüm</b>}İstediğin: “{v.istenen}”</p> : null;
 
 /** Kapak kartı: dokununca video açılır. */
 export function VideoKarti({ v, ac }: { v: OlurVideo; ac: (v: OlurVideo) => void }) {
@@ -83,7 +87,7 @@ function Film({ v }: { v: OlurVideo }) {
 }
 
 /** Videoyu izleme ekranı. `ac` ile açılır. */
-export function useIzle(): [(v: OlurVideo) => void, ReactNode] {
+export function useIzle(bitti?: (s: Sonuc) => void): [(v: OlurVideo) => void, ReactNode] {
   const [v, setV] = useState<OlurVideo | null>(null), kutu = useRef<HTMLDialogElement>(null);
   useEffect(() => { if (v) kutu.current?.showModal(); }, [v]);
   return [setV, v && (
@@ -92,8 +96,8 @@ export function useIzle(): [(v: OlurVideo) => void, ReactNode] {
         <header><button type="button" className="izle-geri" onClick={() => kutu.current?.close()}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3L5 8l5 5" /></svg>Kapat</button><Rozet v={v} /></header>
         <div className="izle-film"><div><Film key={v.id} v={v} /></div></div>
         <div className="izle-alt">
-          <p className="soluk">{[v.marka, v.dil].filter(Boolean).join(" · ")}</p><h2 id="izle-ad">{v.ad}</h2>
-          {v.durum === "bekliyor" ? <Karar v={v} buyuk /> : <p className="soluk">{v.yer}</p>}
+          <p className="soluk">{[v.marka, v.dil].filter(Boolean).join(" · ")}</p><h2 id="izle-ad">{v.ad}</h2><Istenen v={v} />
+          {v.durum === "bekliyor" ? <Karar v={v} buyuk bitti={bitti} /> : <p className="soluk">{v.yer}</p>}
           {v.link && <a href={v.link} target="_blank" rel="noopener">{v.durum === "yayinda" ? "Paylaşımı aç" : "Videoyu aç"}</a>}
         </div>
       </div>

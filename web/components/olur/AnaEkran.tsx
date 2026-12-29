@@ -2,20 +2,28 @@
 import Link from "next/link";
 import { useState } from "react";
 import type { OlurVerisi } from "@/lib/olur";
-import { Kapak, Karar, mudureYaz, useIzle, VideoKarti } from "./Izle";
+import { Istenen, Kapak, Karar, mudureYaz, useIzle, VideoKarti, type Sonuc } from "./Izle";
 
-/** Olurunu bekleyen videolar. */
+/** Olurunu bekleyen videolar, altında düzeltmeye gidenler. Son kararın sonucu üstte yazar. */
 export function Bekleyenler({ v }: { v: OlurVerisi }) {
-  const [ac, izle] = useIzle();
+  const [sonuc, setSonuc] = useState<Sonuc | null>(null), [ac, izle] = useIzle(setSonuc);
   return (
     <section id="olur" className="ob-bolum">
       <h2>{v.yonetici ? "Olurunu bekleyenler" : "Olur bekleyenler"}</h2>
+      {sonuc && <p className={"karar-sonuc" + (sonuc.olur ? "" : " dz")} role="status"><b>{sonuc.olur ? "Olur verdin" : "Düzeltmeye gitti"}</b>“{sonuc.ad}”. {sonuc.olur ? "Takvime girecek." : "Yeni sürümü gelince burada yeniden olurunu bekler."}</p>}
       {!v.bekleyen.length && <p className="ob-bos">Şu an bekleyen video yok.</p>}
       {v.bekleyen.map((x) => (
         <article key={x.id} className="bekleyen-karti">
           <button type="button" className="kucuk-kapak" aria-label={`${x.ad} videosunu izle`} onClick={() => ac(x)}><Kapak v={x} /></button>
-          <div className="bekleyen-yazi"><h3>{x.ad}</h3><p className="soluk">{x.marka} · {x.yer}</p></div>
-          <Karar v={x} />
+          <div className="bekleyen-yazi"><h3>{x.ad}</h3><p className="soluk">{x.marka} · {x.yer}</p><Istenen v={x} /></div>
+          <Karar v={x} bitti={setSonuc} />
+        </article>
+      ))}
+      {v.duzeltmede.length > 0 && <h3 className="ob-ara">Düzeltmede, yeni sürümü bekleniyor</h3>}
+      {v.duzeltmede.map((x) => (
+        <article key={x.id} className="bekleyen-karti duzeltmede">
+          <button type="button" className="kucuk-kapak" aria-label={`${x.ad} videosunu izle`} onClick={() => ac(x)}><Kapak v={x} /></button>
+          <div className="bekleyen-yazi"><h3>{x.ad}</h3><p className="soluk">{x.marka} · {x.yer}</p><Istenen v={x} /></div>
         </article>
       ))}
       {izle}
@@ -23,9 +31,9 @@ export function Bekleyenler({ v }: { v: OlurVerisi }) {
   );
 }
 
-/** Ana ekrandaki video sırası: bekleyenler zaten yukarıda olduğu için burada sıradakiler ve çıkanlar durur. */
+/** Ana ekrandaki video sırası: bekleyenler ve düzeltmedekiler zaten yukarıda olduğu için burada sıradakiler ve çıkanlar durur. */
 export function VideoSirasi({ v }: { v: OlurVerisi }) {
-  const [ac, izle] = useIzle(), l = v.videolar.filter((x) => x.durum !== "bekliyor").slice(0, 6);
+  const [ac, izle] = useIzle(), l = v.videolar.filter((x) => x.durum !== "bekliyor" && x.durum !== "duzeltmede").slice(0, 6);
   return (
     <section className="ob-bolum">
       <div className="ob-bas"><h2>Videolar</h2><Link href="/panel/videolar">Tümünü gör<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" /></svg></Link></div>
