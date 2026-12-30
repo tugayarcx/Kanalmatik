@@ -18,5 +18,5 @@
 @media (max-width: 1199px) { .ust .sekmeler a.gizlenir { display: none; } .ust-dar { display: block; border-bottom: 1px solid var(--u-ciz); padding-bottom: 6px; margin-bottom: 6px; } }
 @media (max-width: 899px) {
   .ust { padding: 0 12px 0 16px; } .ust-ic { gap: 6px; } .ust .ad svg { width: 60px; height: auto; } .ust .km svg { width: 32px; } .ust .km b { display: none; } .ust .kayit { display: none; } .ust .sekmeler a { padding: 0 12px; } .ust .sekmeler:has(a:nth-child(3):not(.gizlenir)) { gap: 0; } .ust .sekmeler:has(a:nth-child(3):not(.gizlenir)) a { padding: 0 8px; font-size: 14px; }
-  .ust .ust-menu { margin-left: auto; } .ust-menu > summary { padding: 0 12px; } .ust-menu > summary .yz { display: none; } .ust-acilan > a, .ust-acilan > .ust-dar > a { min-height: 46px; font-size: 16px; }
+  .ust .ust-menu, .ust .kayit:not([hidden]) + .ust-menu { margin-left: auto; } .ust-menu > summary { padding: 0 12px; } .ust-menu > summary .yz { display: none; } .ust-acilan > a, .ust-acilan > .ust-dar > a { min-height: 46px; font-size: 16px; }
 }

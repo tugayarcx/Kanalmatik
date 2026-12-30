@@ -152,7 +152,7 @@ dialog { border: 0; padding: 0; border-radius: 24px; background: #fff; color: in
 .duz .sahne > :not(.bekle) { display: none; } .duz .bekle { opacity: 1; padding: 30px; text-align: center; }
 
 /* ---------- Dar ekran: panel alttan açılan karta döner ---------- */
-@media (max-width: 899px) {
+@media (max-width: 639px), (max-width: 899px) and (min-height: 521px) {
   main { grid-template-columns: minmax(0, 1fr); }
   .baslik { left: 16px; top: 12px; max-width: 200px; } .baslik h1 { font-size: 22px; } .baslik p { font-size: 13px; margin-top: 4px; }
   .dipnot { display: none; }
@@ -169,9 +169,20 @@ dialog { border: 0; padding: 0; border-radius: 24px; background: #fff; color: in
   .okuma { padding: 24px 18px 120px; } .okuma h2 { font-size: 28px; } .okuma .bol { margin-top: 38px; }
   .adim li { padding-left: 46px; } .adim li::before { left: 15px; } .adim .no { left: 0; } .adim button { grid-template-columns: 1fr; padding: 11px 8px; } .adim em { grid-column: 1; grid-row: auto; margin-top: 3px; } .adim em small { display: inline; } .adim em small::after { content: ": "; }
   .fark li { grid-template-columns: 1fr; } .fark li.b { display: none; } .fark li > :first-child::before { content: "Bugün: "; font-weight: 620; } .fark li > :last-child::before { content: "Hedef: "; font-weight: 620; } .fark li:nth-child(2) { border-top: 1px solid var(--ciz); padding-top: 14px; }
-  .oynat-ic { grid-template-columns: 1fr; } .ekran { height: auto; width: min(calc(100vw - 24px), 46dvh); margin: 0 auto; } dialog[open] { width: calc(100vw - 24px); } .oynat-yan { padding: 16px 18px 18px; } .oynat-yan .karar { flex-direction: row; margin-top: 4px; } .oynat-yan .karar button { flex: 1; }
+  .oynat-ic { grid-template-columns: 1fr; } .ekran { height: auto; width: min(calc(100vw - 24px), 42dvh); margin: 0 auto; } dialog[open] { width: calc(100vw - 24px); } .oynat-yan { padding: 16px 18px 18px; } .oynat-yan .karar { flex-direction: row; margin-top: 4px; } .oynat-yan .karar button { flex: 1; }
   #panel[data-kip=takip] .adimlar li:not(.simdi) { display: none; } #panel[data-kip=takip] .adimlar li { padding-left: 0; } #panel[data-kip=takip] .adimlar li::before, #panel[data-kip=takip] .adimlar button { display: none; } #panel[data-kip=takip] .hikaye { display: none; } #panel[data-kip=takip] #tutamac { display: none; } #panel[data-kip=takip] #pBas { padding: 14px 18px 4px; min-height: 0; } #panel[data-kip=takip] #pBas .yuz { width: 40px; height: 40px; } .oynatma { padding: 8px 14px calc(12px + env(safe-area-inset-bottom, 0px)); }
 }
 @media (min-width: 900px) and (max-width: 1180px) { main { grid-template-columns: minmax(0, 1fr) 356px; } .markalar button { padding: 0 10px; gap: 6px; } .markalar .u { display: none; } .markalar .k { display: inline; } }
+@media (min-width: 900px) and (max-width: 1180px) and (min-height: 521px) { .dipnot { display: none; } .alt { bottom: 14px; } }
 @media (min-width: 900px) { .alt { flex-wrap: wrap; } }
+/* Yan duran telefon: sahne solda, bilgi sağda; sütun başlığından yazma alanına kadar bütünüyle kayar */
+@media (min-width: 640px) and (max-height: 520px) {
+  main { grid-template-columns: minmax(0, 1fr) minmax(290px, 40%); } .ust { height: 52px; }
+  .baslik { left: 16px; top: 10px; } .baslik h1 { font-size: 20px; } .baslik p, .dipnot, .alt .markalar { display: none; }
+  .alt { left: 12px; right: 12px; bottom: 12px; } .yakin { top: auto; right: 12px; bottom: 12px; } .yakin button { width: 44px; height: 44px; } .yakin button:not(#sigdir) { display: none; }
+  #panel { overflow-y: auto; overscroll-behavior: contain; } #pBas { padding: 12px 16px 10px; } #pBas .yuz { width: 42px; height: 42px; } #pBas h2 { font-size: 19px; } #pIc { flex: none; overflow: visible; padding: 2px 16px 18px; }
+  #yaz { padding: 10px 16px 14px; } .oneri { margin: 0 -16px 9px; padding: 0 16px; } .oynatma { position: sticky; bottom: 0; background: #fff; padding: 8px 16px; }
+  .okuma { padding: 20px 20px 40px; } .okuma h2 { font-size: 26px; }
+  .adim li { padding-left: 46px; } .adim li::before { left: 15px; } .adim .no { left: 0; } .adim button { grid-template-columns: 1fr; padding: 11px 8px; } .adim em { grid-column: 1; grid-row: auto; margin-top: 3px; }
+}
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
