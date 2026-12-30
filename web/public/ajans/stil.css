@@ -23,7 +23,7 @@ main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1
 .gorunum { grid-area: 1 / 1; position: relative; overflow: hidden; }
 .sahne { touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; } .sahne.tut { cursor: grabbing !important; }
 .sahne canvas { position: absolute; inset: 0; display: block; }
-#etiketler { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+#etiketler { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; /* etiketler alttaki düğmelerin üstüne çıkmasın */ }
 .baslik { position: absolute; left: 24px; top: 20px; pointer-events: none; max-width: 330px; }
 .baslik h1 { font-size: 30px; line-height: 1.05; font-weight: 650; letter-spacing: -.03em; }
 .baslik p { margin-top: 7px; font-size: 14px; line-height: 1.4; color: var(--mur2); }
