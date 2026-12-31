@@ -2,6 +2,7 @@ import "server-only";
 import { z } from "zod";
 import { cache } from "react";
 import { ACIK_NOT, ekranVerisi } from "./ajans";
+import type { BantKarti } from "./bantYolu";
 import { DILLER } from "./istek";
 import type { oturum } from "./oturum";
 import { bugunIstanbul, gunEkle } from "./pil";
@@ -88,21 +89,23 @@ export async function olurVerisi(o: Oturum) {
   const [alanlar, ajans] = await Promise.all([alanlariOku(o), yonetici ? ajansKapisi(bugun) : null]);
 
   const durak = { fikir: 0, senaryo: 0, ses: 0, kurgu: 0, olur: 0, yayin: 0 };
-  const istekler: OlurVideo[] = [];
+  const istekler: OlurVideo[] = [], bant: BantKarti[] = [];
+  const banda = (asama: number, id: string, ad: string, not: string, kapak: string | null = null) => bant.push({ id: `${id}|${asama}`, ad, asama, not, kapak });
   for (const { alan, isler, u } of alanlar) {
     for (const i of isler) {
-      if (i.durum === "bekliyor") durak.fikir++;
-      else if (i.durum === "onaylandi") durak.senaryo++;
-      else if (i.durum === "yapiliyor" || (i.durum === "hazir" && i.duzeltme)) durak.kurgu++;
+      if (i.durum === "bekliyor") { durak.fikir++; banda(1, i.id, i.baslik, "Onay bekliyor. Onaylanınca senaryosu yazılır."); }
+      else if (i.durum === "onaylandi") { durak.senaryo++; banda(2, i.id, i.baslik, "Onaylandı, senaryo sırasında."); }
+      else if (i.durum === "yapiliyor" || (i.durum === "hazir" && i.duzeltme)) { durak.kurgu++; banda(4, i.id, i.baslik, i.duzeltme ? "Düzeltmesi yapılıyor." : "Ses ve görüntü hazırlanıyor."); }
       if (i.durum !== "hazir" || !i.onizleme) continue;
       const film = /\.mp4(\?|$)/.test(i.onizleme);
       istekler.push({ id: i.id, ad: i.baslik, marka: alan.ad, dil: i.diller.map((x) => DILLER[x as keyof typeof DILLER] ?? x).join(", "), kapak: null, video: film ? i.onizleme : null, link: film ? null : i.onizleme,
         yer: i.istenen_gun ? neZaman(i.istenen_gun, bugun) : "gün seçilmedi", durum: i.duzeltme ? "duzeltmede" : i.yayin_onayi ? "verildi" : "bekliyor", istenen: yonetici && i.duzeltme || undefined, karar: yonetici ? { tur: "is" } : undefined });
     }
     for (const v of u?.videolar ?? []) {
-      if (v.asama === 2) durak.fikir++;
-      else if (v.asama === 3) durak.senaryo++;
-      else if (v.asama >= 4 && v.asama <= 6) durak.kurgu++;
+      const ad = v.ad.split(": ")[0];
+      if (v.asama === 2) { durak.fikir++; banda(1, v.id, ad, "Fikir seçildi."); }
+      else if (v.asama === 3) { durak.senaryo++; banda(2, v.id, ad, "Senaryosu yazılıyor."); }
+      else if (v.asama >= 4 && v.asama <= 6) { durak.kurgu++; banda(4, v.id, ad, "Ses ve görüntü hazırlanıyor."); }
     }
   }
   const kapida = [...istekler, ...(ajans?.videolar ?? [])], takvim = alanlar.flatMap((a) => paylasimlar(a, simdi, bugun));
@@ -110,13 +113,18 @@ export async function olurVerisi(o: Oturum) {
   const bekleyen = sira("bekliyor"), verilen = sira("verildi"), duzeltmede = sira("duzeltmede"), sirada = sira("sirada").sort(once);
   durak.kurgu += (ajans?.videolar ?? []).filter((x) => x.durum === "duzeltmede").length; durak.olur = bekleyen.length; durak.yayin = verilen.length + sirada.length;
 
+  for (const x of bekleyen) banda(5, x.id, x.ad, "Hazır, olur bekliyor.", x.kapak);
+  for (const x of [...sirada, ...verilen]) banda(6, x.id, x.ad, x.durum === "sirada" ? `Takvimde: ${x.yer}.` : "Olur verildi, takvime girecek.", x.kapak);
+  // Bantta her durakta bir video durur, olur kapısının önünde üç.
+  const say: Record<number, number> = {}, kartlar = bant.sort((a, b) => a.asama - b.asama).filter((k) => (say[k.asama] = (say[k.asama] ?? 0) + 1) <= (k.asama === 5 ? 3 : 1));
+
   const kanal = new Map<string, GunSatiri>();
   for (const { d, alan } of alanlar) for (const h of d.hesaplar) {
     const k = `${alan.id}|${h.kanal}`, e = kanal.get(k);
     kanal.set(k, { id: k, ad: h.kanal, gun: Math.min(e?.gun ?? Infinity, h.hazir) });
   }
   return {
-    yonetici, tarih: gunAdi(bugun, { day: "numeric", month: "long", weekday: "long" }), durak, toplam: Object.values(durak).reduce((a, b) => a + b, 0),
+    yonetici, kartlar, tarih: gunAdi(bugun, { day: "numeric", month: "long", weekday: "long" }), durak, toplam: Object.values(durak).reduce((a, b) => a + b, 0),
     bekleyen, duzeltmede, videolar: [...bekleyen, ...verilen, ...sirada, ...duzeltmede, ...sira("sorun"), ...sira("yayinda").sort((a, b) => once(b, a))],
     siradaki: sirada[0] ? `Sıradaki yayın ${sirada[0].yer}, ${sirada[0].marka}.` : "Takvimde bekleyen yayın yok.",
     gunler: [...kanal.values()], mudur: ajans?.mudur ?? null, hesapVar: kanal.size > 0, tazeleniyor: alanlar.some((a) => a.tazeleniyor),

@@ -10,10 +10,9 @@ const ORNEK = [
 ] as const;
 const ADIMLAR = [
   ["#ffb000", "İsteyin", "Aklınızdaki videoyu birkaç cümleyle yazın."],
-  ["#3a6ff7", "Hazırlansın", "Onaylanan istek banda girer: senaryo, ses, kurgu."],
+  ["#3a6ff7", "Hazırlansın", "Onaylanan istek durak durak ilerler: senaryo, ses, kurgu."],
   ["#22a55b", "Yayına girsin", "Video takvimdeki yerini alır, günü gelince çıkar."],
 ] as const;
-const BANT = { bekleyen: [], durak: { fikir: 0, senaryo: 0, ses: 0, kurgu: 0, olur: 0, yayin: 0 }, siradaki: "Fikirden yayına altı durak." };
 
 /** Olur'un herkese açık ilk sayfası. */
 export function Acilis() {
@@ -28,7 +27,7 @@ export function Acilis() {
             <p>Instagram ve YouTube videolarınız Olur’un bandında hazırlanır, takviminize girer. Siz ne istediğinizi yazarsınız.</p>
             <Link className="dugme buyukce" href="/giris?kayit=1">Hesap açın</Link>
           </div>
-          <Bant v={BANT} />
+          <Bant />
         </section>
 
         <ol className="adimlar" id="nasil">{ADIMLAR.map(([renk, ad, metin]) => <li key={ad}><i style={{ background: renk }} /><h2>{ad}</h2><p>{metin}</p></li>)}</ol>
