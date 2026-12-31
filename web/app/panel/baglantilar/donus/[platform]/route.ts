@@ -24,7 +24,7 @@ export async function GET(istek: NextRequest, { params }: { params: Promise<{ pl
   const o = await alanliOturum(alanId).catch((e) => { if (e?.digest) throw e; return null; }); // digest: Next'in girişe yönlendirmesi
   if (!o?.yonetebilir || !bagliyorMu(platform, o.kullanici.email)) return git("yetki");
   try {
-    await dogrudanKaydet(platform, await koduCevir(platform, kod), { alan: o.alan, dil, kullanici: o.kullanici.id });
+    for (const h of await koduCevir(platform, kod)) await dogrudanKaydet(platform, h, { alan: o.alan, dil, kullanici: o.kullanici.id });
   } catch (e) {
     if (e instanceof BaglamaHatasi) return git(e.kod);
     console.error("hesap bağlanamadı", platform, (e as Error).message);
