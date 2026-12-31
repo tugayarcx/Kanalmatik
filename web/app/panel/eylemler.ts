@@ -6,12 +6,13 @@ import { redirect } from "next/navigation";
 import { ajansEvi } from "@/lib/adres";
 import { bagliyorMu, dogrudanMi, girisAdresi, izniBirak } from "@/lib/dogrudan";
 import { DILLER } from "@/lib/istek";
-import { alanliOturum, oturum } from "@/lib/oturum";
+import { alanliOturum, oturum, OLURDA_ACILDI } from "@/lib/oturum";
 import { yoneticiIstemci } from "@/lib/supabase/admin";
 import { coz, sifrele, yeniApiAnahtari } from "@/lib/sifre";
 import { kanallar, RelayHatasi } from "@/lib/relay";
 import { baglantiyiSenkronizeEt, olayYaz } from "@/lib/senk";
 import { davetLinki } from "@/lib/davet";
+import { istekEkle } from "./istekEylemleri";
 
 type Sonuc = { hata?: string; bilgi?: string; anahtar?: string; link?: string } | undefined;
 
@@ -21,14 +22,37 @@ async function yetkili() {
   return o;
 }
 
-export async function alanOlustur(_: Sonuc, f: FormData): Promise<Sonuc> {
-  const { db } = await oturum();
-  const ad = String(f.get("ad") || "").trim();
-  if (!ad) return { hata: "Bir ad yazın." };
+async function alanAc(f: FormData): Promise<{ id: string } | { hata: string }> {
+  const { db, kullanici } = await oturum();
+  const ad = String(f.get("ad") || "").trim().slice(0, 80);
+  if (!ad) return { hata: "Bir ad yaz." };
   const { data, error } = await db.rpc("calisma_alani_olustur", { p_ad: ad });
   if (error) return { hata: error.message };
-  (await cookies()).set("ca", data as string, { path: "/", httpOnly: true, sameSite: "lax", maxAge: 31536000 });
+  const id = data as string;
+  if (!ajansEvi(await headers())) await olayYaz({ calisma_alani: id, kullanici: kullanici.id, tur: OLURDA_ACILDI });
+  (await cookies()).set("ca", id, { path: "/", httpOnly: true, sameSite: "lax", maxAge: 31536000 });
+  return { id };
+}
+
+export async function alanOlustur(_: Sonuc, f: FormData): Promise<Sonuc> {
+  const s = await alanAc(f);
+  if ("hata" in s) return s;
   redirect("/panel/baglantilar");
+}
+
+/** İlk ekrandaki form: markası olmayana önce alanını açar, sonra isteği yazar. İstek her zamanki gibi onaya gider. */
+export async function ilkIstek(once: Sonuc, f: FormData): Promise<Sonuc> {
+  if (!String(f.get("baslik") || "").trim() || !String(f.get("prompt") || "").trim()) return { hata: "Videonun adını ve ne anlatacağını yaz." };
+  if (!f.getAll("dil").length) return { hata: "En az bir dil seç." };
+  const { alan } = await oturum();
+  if (!alan) {
+    const s = await alanAc(f);
+    if ("hata" in s) return s;
+    f.set("alan", s.id);
+  } else f.delete("alan");
+  const s = await istekEkle(once, f);
+  if (s?.hata) return s;
+  redirect("/panel");
 }
 
 export async function alanSec(f: FormData) {

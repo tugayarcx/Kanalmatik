@@ -7,7 +7,11 @@ import { uretimDurumu } from "./uretim";
 
 export type Rol = "sahip" | "yonetici" | "uye";
 
-/** Yönetici yetkisi yalnız ajans adresinde geçer. Platform yöneticisi de Olur'a girince kendi markalarının üyesidir. */
+/** Olur adresinde açılan alanın olay kaydı. */
+export const OLURDA_ACILDI = "olurda_acildi";
+
+/** Yönetici yetkisi yalnız ajans adresinde geçer. Platform yöneticisi Olur'da sıradan bir üyedir:
+    ajansın kendi markaları orada görünmez, yalnız Olur'da açtığı alanlar görünür. */
 export async function oturum() {
   const db = await sunucuIstemci();
   const { data } = await db.auth.getUser();
@@ -16,10 +20,14 @@ export async function oturum() {
     db.from("profiller").select("id, email, ad, yonetici").eq("id", data.user.id).single(),
     db.from("uyeler").select("rol, calisma_alanlari(id, ad, hedef_gun)").eq("kullanici", data.user.id),
   ]);
-  const alanlar = (uyelik || []).map((u: any) => ({ ...u.calisma_alanlari, rol: u.rol as Rol })) as { id: string; ad: string; hedef_gun: number; rol: Rol }[];
+  let alanlar = (uyelik || []).map((u: any) => ({ ...u.calisma_alanlari, rol: u.rol as Rol })) as { id: string; ad: string; hedef_gun: number; rol: Rol }[];
+  if (profil?.yonetici && !ajansEvi(await headers())) {
+    profil.yonetici = false;
+    const { data: acilan } = await db.from("olaylar").select("calisma_alani").eq("tur", OLURDA_ACILDI).eq("kullanici", data.user.id);
+    alanlar = alanlar.filter((a) => acilan?.some((x) => x.calisma_alani === a.id));
+  }
   const secili = (await cookies()).get("ca")?.value;
   const alan = alanlar.find((a) => a.id === secili) || alanlar[0] || null;
-  if (profil && !ajansEvi(await headers())) profil.yonetici = false;
   return { db, kullanici: data.user, profil: profil as { id: string; email: string; ad: string | null; yonetici: boolean } | null, alanlar, alan };
 }
 

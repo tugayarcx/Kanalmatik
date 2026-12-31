@@ -1,0 +1,37 @@
+import Link from "next/link";
+import type { ReactNode } from "react";
+import { alanOlustur, ilkIstek } from "@/app/panel/eylemler";
+import { EylemFormu } from "@/components/Form";
+import { DILLER } from "@/lib/istek";
+import { Bant } from "./Bant";
+
+/** Bandında henüz videosu olmayan üye: örnek akışı izler, ilk isteğini yanında yazar. `marka`: daha alanı da yok, adını burada verir. */
+export function IlkEkran({ marka, hesapVar, children }: { marka?: boolean; hesapVar?: boolean; children?: ReactNode }) {
+  return (
+    <div className="ana-ekran">
+      <div className="ana-ust">
+        <Bant />
+        <div className="ana-sag">
+          <header className="ana-baslik"><p>Hoş geldin</p><h1>Bant hazır. <span style={{ display: "block" }}>İlk video ne olsun?</span></h1></header>
+          <section className="ob-bolum">
+            <h2>Videonu iste</h2>
+            <p className="soluk">Bantta dönen videolar örnek. İsteğini gönderince kendi videon gelir, hangi durakta olduğunu buradan izlersin.</p>
+            <EylemFormu eylem={ilkIstek} dugme="İsteği gönder" sinif="ilk-form">
+              {marka && <label>Markanın adı<input type="text" name="ad" placeholder="ör. Köşe Fırın" required maxLength={80} /></label>}
+              <label>Videonun adı<input type="text" name="baslik" placeholder="ör. Sabah fırından ne çıkar?" required maxLength={120} /></label>
+              <label>Ne anlatsın?<textarea name="prompt" rows={4} maxLength={6000} required placeholder="Nasıl başlasın, ne görünsün, nasıl bitsin?" /></label>
+              <fieldset className="diller"><legend>Diller</legend>{Object.entries(DILLER).map(([k, ad]) => <label key={k} className="yan"><input type="checkbox" name="dil" value={k} defaultChecked={k === "tr"} />{ad}</label>)}</fieldset>
+            </EylemFormu>
+            <p className="soluk kucuk">İstek önce onaya gider, onaylanınca hazırlanmaya başlar.</p>
+            {marka ? (
+              <details><summary>Önce hesaplarımı bağlamak istiyorum</summary>
+                <EylemFormu eylem={alanOlustur} dugme="Devam et" sinif="ilk-form"><label>Markanın adı<input type="text" name="ad" required maxLength={80} /></label></EylemFormu>
+              </details>)
+              : !hesapVar && <Link className="ob-ikincil" href="/panel/baglantilar">Hesaplarını bağla</Link>}
+          </section>
+        </div>
+      </div>
+      {children}
+    </div>
+  );
+}
