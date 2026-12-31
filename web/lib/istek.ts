@@ -16,8 +16,16 @@ export const markaSema = z.object({ tanim: alan, prompt: alan, bicim: alan, gors
 export type MarkaBilgisi = z.infer<typeof markaSema>;
 
 export const DILLER = { tr: "Türkçe", en: "İngilizce", es: "İspanyolca" } as const;
-/** Bir üyenin bir günde isteyebileceği video ve bir video için bir günde isteyebileceği düzeltme. */
-export const GUNLUK_HAK = 3;
+/** Bir üyenin toplam deneme videosu ve bir video için bir günde isteyebileceği düzeltme. */
+export const DENEME_HAKKI = 3, GUNLUK_DUZELTME = 3;
+export const HAK_BITTI = `${DENEME_HAKKI} deneme videonun hepsini kullandın. Üyelik açılınca devam edebilirsin.`;
+/** Üyenin kalan deneme videosu. Reddedilen ya da onay beklerken silinen istek haktan düşmez. */
+export async function kalanHak(kullanici: string) {
+  const { count, error } = await yoneticiIstemci().from("isler").select("id", { count: "exact", head: true }).eq("yazan", kullanici).neq("durum", "reddedildi");
+  if (error) throw new Error(error.message);
+  return Math.max(0, DENEME_HAKKI - (count ?? 0));
+}
+export const hakYazisi = (kalan: number) => kalan === DENEME_HAKKI ? `${DENEME_HAKKI} deneme videosu isteyebilirsin.` : kalan ? `${DENEME_HAKKI} deneme videondan ${kalan} tanesi kaldı.` : HAK_BITTI;
 /** Bir alanda aynı anda onay bekleyebilecek istek sayısı. */
 export const EN_COK_BEKLEYEN = 20;
 export const IS_DURUMU: Record<string, [renk: string, ad: string]> = {

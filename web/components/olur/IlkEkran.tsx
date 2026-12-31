@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { alanOlustur, ilkIstek } from "@/app/panel/eylemler";
 import { EylemFormu } from "@/components/Form";
-import { DILLER, GUNLUK_HAK } from "@/lib/istek";
+import { DENEME_HAKKI, DILLER } from "@/lib/istek";
 import { Bant } from "./Bant";
 
 /** Bandında henüz videosu olmayan üye: Olur'un kendi videolarını izler, ilk isteğini yanında yazar. `marka`: daha alanı da yok, adını burada verir. */
@@ -25,7 +25,7 @@ export function IlkEkran({ marka, hesapVar, children }: { marka?: boolean; hesap
                 <label className="yan"><input type="radio" name="goruntu" value="cizim" defaultChecked />Çizim ve yazı, hemen sıraya girer</label>
                 <label className="yan"><input type="radio" name="goruntu" value="gercekci" />Gerçekçi yapay zekâ görüntüsü, önce onay bekler</label></fieldset>
             </EylemFormu>
-            <p className="soluk kucuk">Günde {GUNLUK_HAK} video isteyebilirsin.</p>
+            <p className="soluk kucuk">{DENEME_HAKKI} deneme videosu isteyebilirsin.</p>
             {marka ? (
               <details><summary>Önce hesaplarımı bağlamak istiyorum</summary>
                 <EylemFormu eylem={alanOlustur} dugme="Devam et" sinif="ilk-form"><label>Markanın adı<input type="text" name="ad" required maxLength={80} /></label></EylemFormu>

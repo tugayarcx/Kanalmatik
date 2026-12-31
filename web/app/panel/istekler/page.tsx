@@ -2,22 +2,23 @@ import Link from "next/link";
 import { EylemFormu, Gonder } from "@/components/Form";
 import { IsKarti } from "@/components/Istekler";
 import { OnayFormu } from "@/components/OnayFormu";
-import { DILLER, GUNLUK_HAK, IS_SUTUNLARI, krediTopla, type Is } from "@/lib/istek";
+import { DILLER, hakYazisi, IS_SUTUNLARI, kalanHak, krediTopla, type Is } from "@/lib/istek";
 import { alanliOturum } from "@/lib/oturum";
 import { istekEkle, istekSil } from "../istekEylemleri";
 
 export default async function Istekler() {
   const { db, alan, profil, kullanici, yonetebilir } = await alanliOturum();
-  const [{ data: isler }, { data: kredi }] = await Promise.all([
+  const [{ data: isler }, { data: kredi }, kalan] = await Promise.all([
     db.from("isler").select(IS_SUTUNLARI).eq("calisma_alani", alan.id).order("olusturma", { ascending: false }).limit(100),
     db.from("kredi_ozeti").select("is_id, calisma_alani, kredi, ses").eq("calisma_alani", alan.id),
+    profil?.yonetici ? null : kalanHak(kullanici.id),
   ]);
   const harcanan = krediTopla(kredi, "is_id"), toplam = krediTopla(kredi, "calisma_alani")(alan.id);
   return (
     <>
       <header className="baslik"><div><h1>İstekler</h1><p className="soluk">
-        {alan.ad} için yeni videolar. {profil?.yonetici ? "Senin eklediğin istek onaylı sayılır." : `Günde ${GUNLUK_HAK} video isteyebilirsin.`} Bu alanda şimdiye kadar {toplam.goruntu} görüntü ve {toplam.ses} ses kredisi harcandı.</p></div></header>
-      <section className="kart yigin"><h2>Yeni video iste</h2>
+        {alan.ad} için yeni videolar. {kalan == null ? "Senin eklediğin istek onaylı sayılır." : hakYazisi(kalan)} Bu alanda şimdiye kadar {toplam.goruntu} görüntü ve {toplam.ses} ses kredisi harcandı.</p></div></header>
+      {kalan !== 0 && <section className="kart yigin"><h2>Yeni video iste</h2>
         <EylemFormu eylem={istekEkle} dugme={profil?.yonetici ? "Üretim sırasına ekle" : "İsteği gönder"}>
           <label>Videonun adı<input type="text" name="baslik" required maxLength={120} /></label>
           <label>Prompt<textarea name="prompt" required rows={6} maxLength={6000} placeholder="Ne anlatsın, nasıl başlasın, ne görünsün, nasıl bitsin?" /></label>
@@ -31,7 +32,7 @@ export default async function Istekler() {
           </div>
         </EylemFormu>
         <p className="soluk kucuk">Bütün videolarda geçerli bilgileri burada tekrarlama, <Link href="/panel/marka">Marka</Link> sayfasına yaz.</p>
-      </section>
+      </section>}
       {((isler || []) as Is[]).map((i) => (
         <IsKarti key={i.id} is={i} harcanan={harcanan(i.id)}>
           <div className="satir">
