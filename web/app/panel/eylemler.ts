@@ -11,6 +11,7 @@ import { yoneticiIstemci } from "@/lib/supabase/admin";
 import { coz, sifrele, yeniApiAnahtari } from "@/lib/sifre";
 import { kanallar, RelayHatasi } from "@/lib/relay";
 import { baglantiyiSenkronizeEt, olayYaz } from "@/lib/senk";
+import { isleriGuncelle, planliIsler } from "@/lib/yayin";
 import { davetLinki } from "@/lib/davet";
 import { istekEkle } from "./istekEylemleri";
 
@@ -168,9 +169,10 @@ export async function kanalTasi(_: Sonuc, f: FormData): Promise<Sonuc> {
 
 export async function baglantiSil(f: FormData) {
   const { alan, kullanici } = await yetkili();
-  const db = yoneticiIstemci();
+  const db = yoneticiIstemci(), isler = await planliIsler(String(f.get("id")));
   const { data: b } = await db.from("baglantilar").delete().eq("id", String(f.get("id"))).eq("calisma_alani", alan.id).select("tur, dis_kimlik, sifreli_anahtar").maybeSingle();
   if (b && dogrudanMi(b.tur)) {
+    await isleriGuncelle(isler);
     // Aynı hesap başka bir alanda da bağlıysa izin orada hâlâ kullanılıyor.
     const { count } = await db.from("baglantilar").select("id", { count: "exact", head: true }).eq("tur", b.tur).eq("dis_kimlik", b.dis_kimlik);
     if (!count) await izniBirak(b.tur, coz(b.sifreli_anahtar));

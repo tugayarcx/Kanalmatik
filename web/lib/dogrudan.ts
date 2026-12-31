@@ -9,6 +9,8 @@ export const dogrudanMi = (x: unknown): x is Dogrudan => DOGRUDAN.includes(x as 
 
 /** İzin geri alınmış ya da süresi dolmuş: kişi yeniden bağlamalı. */
 export class IzinDustu extends Error {}
+/** Platform isteği açıkça geri çevirdi: işlem yapılmadı. Zaman aşımı ve 5xx böyle değildir, orada ne olduğu bilinmez. */
+export class KesinHata extends Error {}
 /** Kişinin düzeltebileceği bağlama sorunu. `kod` Bağlantılar sayfasındaki açıklamayı seçer. */
 export class BaglamaHatasi extends Error {
   constructor(public kod: "izin" | "kanal" | "hesap") { super(kod); }
@@ -44,20 +46,23 @@ export function girisAdresi(p: Dogrudan, durum: string) {
     : "https://accounts.google.com/o/oauth2/v2/auth?" + new URLSearchParams({ ...ortak, scope: YT_IZIN.join(" "), access_type: "offline", prompt: "consent select_account" });
 }
 
-async function iste(adres: string, o: { govde?: Record<string, string>; jeton?: string } = {}): Promise<any> {
+async function iste(adres: string, o: { govde?: Record<string, string>; jeton?: string; sure?: number } = {}): Promise<any> {
   const r = await fetch(adres, {
     method: o.govde ? "POST" : "GET",
     headers: o.jeton ? { Authorization: "Bearer " + o.jeton } : {},
     body: o.govde && new URLSearchParams(o.govde),
     cache: "no-store",
-    signal: AbortSignal.timeout(20_000),
+    signal: AbortSignal.timeout(o.sure ?? 20_000),
   });
+  return cevap(r);
+}
+async function cevap(r: Response): Promise<any> {
   const v: any = await r.json().catch(() => null);
   if (r.ok && v && !v.error) return v;
   // Meta 190: jeton geçersiz; 10: izin yok ya da hesap kişisele çevrilmiş; 100/33: hesap artık bu izinde değil. Google invalid_grant: izin geri alınmış.
   const m = v?.error;
   if (m === "invalid_grant" || m?.code === 190 || m?.code === 10 || (m?.code === 100 && m.error_subcode === 33)) throw new IzinDustu();
-  throw new Error(`HTTP ${r.status} ${String(v?.error?.message ?? v?.error_message ?? v?.error_description ?? "").slice(0, 160)}`.trim());
+  throw new (r.status >= 400 && r.status < 500 ? KesinHata : Error)(`HTTP ${r.status} ${String(v?.error?.error_user_msg ?? v?.error?.message ?? v?.error_message ?? v?.error_description ?? "").slice(0, 160)}`.trim());
 }
 
 const META = "https://graph.facebook.com/v27.0";
@@ -114,6 +119,36 @@ export async function hesabiOku(p: Dogrudan, { gizli, kimlik }: { gizli: string;
   const yayinlar = (l.items ?? []).filter((x: any) => x.status?.privacyStatus === "public" && x.contentDetails.videoPublishedAt)
     .map((x: any): Yayin => ({ kimlik: x.contentDetails.videoId, baslik: String(x.snippet.title).slice(0, 120), zaman: new Date(x.contentDetails.videoPublishedAt), url: `https://www.youtube.com/watch?v=${x.contentDetails.videoId}` })).filter(yeni);
   return { ad: k.ad, yayinlar };
+}
+
+type Yuk = { video: string; baslik: string; aciklama: string; yapay: boolean };
+
+/** Reels'i Instagram'a hazırlatır. Yayınlanmaz; dönen kimlik 24 saat geçerlidir. */
+export async function igHazirla(jeton: string, hesap: string, y: Yuk): Promise<string> {
+  return (await iste(`${META}/${hesap}/media`, { jeton, sure: 60_000, govde: { media_type: "REELS", video_url: y.video, caption: y.aciklama, ...(y.yapay && { is_ai_generated: "true" }) } })).id;
+}
+/** IN_PROGRESS | FINISHED | PUBLISHED | ERROR | EXPIRED */
+export const igDurum = async (jeton: string, kap: string): Promise<string> => (await iste(`${META}/${kap}?fields=status_code`, { jeton })).status_code;
+export async function igYayinla(jeton: string, hesap: string, kap: string): Promise<{ kimlik: string; url: string | null }> {
+  const { id } = await iste(`${META}/${hesap}/media_publish`, { jeton, sure: 90_000, govde: { creation_id: kap } });
+  return { kimlik: String(id), url: await iste(`${META}/${id}?fields=permalink`, { jeton }).then((x) => x.permalink ?? null, () => null) }; // link gelmezse eşitleme getirir
+}
+
+const EN_BUYUK = 256 * 1024 * 1024;
+/** Videoyu indirip YouTube'a herkese açık yükler. Dosya gönderilmeye başlamadan çıkan her hata kesindir. */
+export async function ytYukle(yenileme: string, y: Yuk): Promise<string> {
+  const jeton = await ytJeton(yenileme);
+  const d = await fetch(y.video, { cache: "no-store", signal: AbortSignal.timeout(90_000) }).catch(() => null);
+  if (!d?.ok || Number(d.headers.get("content-length")) > EN_BUYUK) throw new KesinHata("video dosyası alınamadı");
+  const dosya = await d.arrayBuffer().catch(() => { throw new KesinHata("video dosyası yarım geldi"); });
+  const o = await fetch("https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status", {
+    method: "POST", signal: AbortSignal.timeout(30_000),
+    headers: { Authorization: "Bearer " + jeton, "Content-Type": "application/json", "X-Upload-Content-Type": "video/mp4", "X-Upload-Content-Length": String(dosya.byteLength) },
+    body: JSON.stringify({ snippet: { title: y.baslik, description: y.aciklama }, status: { privacyStatus: "public", selfDeclaredMadeForKids: false, containsSyntheticMedia: y.yapay } }),
+  }).catch(() => { throw new KesinHata("yükleme başlatılamadı"); });
+  const adres = o.headers.get("location");
+  if (!o.ok || !adres) { await cevap(o); throw new KesinHata("yükleme başlatılamadı"); }
+  return (await cevap(await fetch(adres, { method: "PUT", headers: { "Content-Type": "video/mp4" }, body: dosya, signal: AbortSignal.timeout(180_000) }))).id;
 }
 
 /** Kaldırılan bağlantının iznini platformda da kapatır. Meta'da izin şirket hesabına bağlı, kişi oradaki uygulama listesinden kaldırır. */

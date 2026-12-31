@@ -3,6 +3,7 @@ import { z } from "zod";
 import { cache } from "react";
 import { ACIK_NOT, ekranVerisi } from "./ajans";
 import type { BantKarti } from "./bantYolu";
+import { dogrudanMi } from "./dogrudan";
 import { DILLER } from "./istek";
 import type { oturum } from "./oturum";
 import { bugunIstanbul, gunEkle } from "./pil";
@@ -31,7 +32,7 @@ export function iyelik(n: number) {
   return `${n}’${son ? ["", "i", "si", "ü", "ü", "i", "sı", "si", "i", "u"][son] : ["ü", "u", "si", "u", "ı", "si", "ı", "i", "i", "ı"][on]}`;
 }
 
-type Grup = { t: string; id: string; ad: string; marka: string; diller: Set<string>; kapak: string | null; video: string | null; link: string | null; ileri: string | null; hata: boolean };
+type Grup = { t: string; id: string; ad: string; marka: string; diller: Set<string>; kapak: string | null; video: string | null; link: string | null; ileri: string | null; hata: boolean; plan: string[]; cikmayan: string[]; neden?: string };
 
 /** Takvimdeki ve son bir haftada çıkan paylaşımlar. Aynı videonun hesapları ve dilleri tek karttır. */
 function paylasimlar({ d, u, alan }: Awaited<ReturnType<typeof alanlariOku>>[number], simdi: string, bugun: string): OlurVideo[] {
@@ -42,14 +43,17 @@ function paylasimlar({ d, u, alan }: Awaited<ReturnType<typeof alanlariOku>>[num
     const m = markaBul(h.kanal), t = `${p.yerel_gun}T${(p.yerel_saat ?? "").slice(0, 5)}`.replace(/T$/, "");
     const v = m && u?.videolar.find((x) => x.marka === m && ["ig", "yt"].some((pl) => x.hesap[`${m}-${h.dil}-${pl}`]?.g === p.yerel_gun));
     const id = `${alan.id}|${v ? v.id : `${h.kanal}|${p.baslik ?? t}`}`;
-    const g = grup.get(id) ?? { t, id, ad: v ? v.ad.split(": ")[0] : p.baslik || "Adsız video", marka: h.kanal, diller: new Set<string>(), kapak: v?.kapak ?? null, video: v?.video ?? null, link: null, ileri: null, hata: false };
+    const g = grup.get(id) ?? { t, id, ad: v ? v.ad.split(": ")[0] : p.baslik || "Adsız video", marka: h.kanal, diller: new Set<string>(), kapak: v?.kapak ?? null, video: v?.video ?? null, link: null, ileri: null, hata: false, plan: [], cikmayan: [] };
     g.diller.add(DILLER[h.dil as keyof typeof DILLER] ?? h.dil);
-    if (p.durum === "failed") g.hata = true;
+    g.video ??= p.video ?? null;
+    if (p.durum === "scheduled" && p.id && p.kaynak_id?.startsWith("plan:")) g.plan.push(p.id);
+    if (p.durum === "failed") { g.hata = true; if (p.kaynak_id?.startsWith("plan:")) { if (p.hata && !g.neden?.includes(p.hata)) g.neden = [g.neden, p.hata].filter(Boolean).join(" "); if (p.id) g.cikmayan.push(p.id); } }
     else if (p.durum === "published") { g.link ??= p.url; if (t > g.t) g.t = t; }
     else if (t >= simdi && (!g.ileri || t < g.ileri)) g.ileri = t;
     grup.set(id, g);
   }
   return [...grup.values()].map((g) => ({ id: g.id, ad: g.ad, marka: g.marka, dil: [...g.diller].join(", "), kapak: g.kapak, video: g.video, link: g.link,
+      neden: g.neden, plan: g.plan.length + g.cikmayan.length && alan.rol !== "uye" ? { alan: alan.id, bekleyen: g.plan, cikmayan: g.cikmayan } : undefined,
       yer: neZaman(g.ileri ?? g.t, bugun), zaman: g.ileri ?? g.t, durum: g.ileri ? "sirada" : g.link || !g.hata ? "yayinda" : "sorun" }));
 }
 const once = (a: OlurVideo, b: OlurVideo) => (a.zaman ?? "").localeCompare(b.zaman ?? "");
@@ -91,7 +95,8 @@ export async function olurVerisi(o: Oturum) {
   const durak = { fikir: 0, senaryo: 0, ses: 0, kurgu: 0, olur: 0, yayin: 0 };
   const istekler: OlurVideo[] = [], bant: BantKarti[] = [];
   const banda = (asama: number, id: string, ad: string, not: string, kapak: string | null = null) => bant.push({ id: `${id}|${asama}`, ad, asama, not, kapak });
-  for (const { alan, isler, u } of alanlar) {
+  for (const { alan, isler, u, d } of alanlar) {
+    const dogrudan = alan.rol === "uye" ? [] : d.hesaplar.filter((h) => dogrudanMi(h.kaynak_id.split(":")[0])).map((h) => ({ id: h.id, platform: h.platform, ad: h.kullanici_adi ?? h.kanal }));
     for (const i of isler) {
       if (i.durum === "bekliyor") { durak.fikir++; banda(1, i.id, i.baslik, "Onay bekliyor. Onaylanınca senaryosu yazılır."); }
       else if (i.durum === "onaylandi") { durak.senaryo++; banda(2, i.id, i.baslik, "Onaylandı, senaryo sırasında."); }
@@ -99,7 +104,8 @@ export async function olurVerisi(o: Oturum) {
       if (i.durum !== "hazir" || !i.onizleme) continue;
       const film = /\.mp4(\?|$)/.test(i.onizleme);
       istekler.push({ id: i.id, ad: i.baslik, marka: alan.ad, dil: i.diller.map((x) => DILLER[x as keyof typeof DILLER] ?? x).join(", "), kapak: null, video: film ? i.onizleme : null, link: film ? null : i.onizleme,
-        yer: i.istenen_gun ? neZaman(i.istenen_gun, bugun) : "gün seçilmedi", durum: i.duzeltme ? "duzeltmede" : i.yayin_onayi ? "verildi" : "bekliyor", istenen: yonetici && i.duzeltme || undefined, karar: yonetici ? { tur: "is" } : undefined });
+        yer: i.istenen_gun ? neZaman(i.istenen_gun, bugun) : "gün seçilmedi", durum: i.duzeltme ? "duzeltmede" : i.yayin_onayi ? "verildi" : "bekliyor", istenen: yonetici && i.duzeltme || undefined, karar: yonetici ? { tur: "is" } : undefined,
+        planla: dogrudan.length && film && i.yayin_onayi && !i.duzeltme ? { alan: alan.id, gun: i.istenen_gun && i.istenen_gun > bugun ? i.istenen_gun : gunEkle(bugun, 1), hesaplar: dogrudan } : undefined });
     }
     for (const v of u?.videolar ?? []) {
       const ad = v.ad.split(": ")[0];

@@ -1,5 +1,5 @@
 // Hesap başına "pil": bugünden itibaren kesintisiz kaç gün planlı içerik var.
-export type PaylasimSatiri = { hesap: string; yerel_gun: string; yerel_saat: string | null; zaman: string; durum: string; baslik: string | null; url: string | null; hata: string | null };
+export type PaylasimSatiri = { hesap: string; yerel_gun: string; yerel_saat: string | null; zaman: string; durum: string; baslik: string | null; url: string | null; hata: string | null; id?: string; kaynak_id?: string; video?: string | null };
 
 export function bugunIstanbul(simdi = new Date()) {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul" }).format(simdi);
