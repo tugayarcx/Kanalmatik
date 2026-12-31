@@ -28,6 +28,10 @@ export type Is = {
 };
 export const IS_SUTUNLARI = "id, calisma_alani, baslik, prompt, diller, istenen_gun, durum, kredi_sinir, onizleme, cevap, yayin_onayi, duzeltme, yazan, olusturma";
 
+/** Videosu hazır olan bir iş için üyenin istediği ve onay bekleyen düzeltme. */
+export const DUZELTME_SUTUNLARI = "durum, onizleme, duzeltme";
+export const duzeltmeIstegi = (i: Pick<Is, "durum" | "onizleme" | "duzeltme">) => i.durum === "bekliyor" && !!i.onizleme && !!i.duzeltme;
+
 /** Görüntü (Higgsfield) ve ses (ElevenLabs) kredileri farklı değerdedir, toplanmaz. */
 export type Harcama = { goruntu: number; ses: number };
 const BOS: Harcama = { goruntu: 0, ses: 0 };

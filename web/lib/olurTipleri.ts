@@ -12,8 +12,8 @@ export type OlurVideo = {
   neden?: string;
   /** İstenen düzeltme. Video "duzeltmede" ise yeni sürümü bekleniyor, "bekliyor" ise yeni sürümü geldi. */
   istenen?: string;
-  /** Yalnız karar verebilene gelir. "is": markanın isteği, "ajans": ajansın onay kapısındaki video ve sürümü. */
-  karar?: { tur: "is" } | { tur: "ajans"; surum: string; m: string };
+  /** Yalnız karar verebilene gelir. "uye": marka yöneticisi, yalnız düzeltme isteyebilir. "is": markanın isteği, "ajans": ajansın onay kapısındaki video ve sürümü. */
+  karar?: { tur: "is" } | { tur: "uye" } | { tur: "ajans"; surum: string; m: string };
 };
 export type GunSatiri = { id: string; ad: string; gun: number };
 export const DURUM_ADI: Record<OlurVideo["durum"], string> = { bekliyor: "Olur bekliyor", verildi: "Olur verildi", duzeltmede: "Düzeltmede", sirada: "Sırada", yayinda: "Yayında", sorun: "Çıkamadı" };

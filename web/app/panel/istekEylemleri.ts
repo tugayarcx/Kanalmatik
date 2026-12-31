@@ -1,6 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { DILLER, EN_COK_BEKLEYEN, markaSema } from "@/lib/istek";
+import { DILLER, DUZELTME_SUTUNLARI, duzeltmeIstegi, EN_COK_BEKLEYEN, markaSema } from "@/lib/istek";
 import { alanliOturum, oturum } from "@/lib/oturum";
 import { olayYaz } from "@/lib/senk";
 import { yoneticiIstemci } from "@/lib/supabase/admin";
@@ -55,7 +55,10 @@ export async function istekOnayla(f: FormData) {
 }
 
 export async function istekReddet(f: FormData) {
-  await sonuclandir(f, { durum: "reddedildi", guncelleme: new Date().toISOString() }, "istek_reddedildi");
+  const { data } = await yoneticiIstemci().from("isler").select(DUZELTME_SUTUNLARI).eq("id", String(f.get("id"))).maybeSingle();
+  // Üyenin istediği düzeltme reddedilirse video kaybolmaz, son hâliyle yeniden karar bekler.
+  const geri = data && duzeltmeIstegi(data);
+  await sonuclandir(f, { ...(geri ? { durum: "hazir", duzeltme: null } : { durum: "reddedildi" }), guncelleme: new Date().toISOString() }, geri ? "duzeltme_reddedildi" : "istek_reddedildi");
 }
 
 /** Hazır video: yayına onay ver ya da düzeltme iste. Ajan ikisini de /api/ajan'dan okur. */
@@ -71,9 +74,24 @@ export async function hazirKarar(id: string, duzeltme: string | null): Promise<S
   tazele();
 }
 
+/** Üyenin hazır video için istediği düzeltme. Kredi harcatacağı için ajana gitmez: iş, düzeltme notuyla yeniden onay bekler. */
+export async function duzeltmeIste(id: string, metin: string): Promise<Sonuc> {
+  const { alanlar, db, kullanici } = await oturum(), not = metin.trim().slice(0, 600);
+  if (!not) return { hata: "Ne değişeceğini yaz." };
+  const { data: is } = await db.from("isler").select("calisma_alani, baslik").eq("id", id).maybeSingle();
+  const alan = is && alanlar.find((a) => a.id === is.calisma_alani);
+  if (!alan || alan.rol === "uye") return { hata: "Düzeltmeyi yalnız markanın yöneticileri isteyebilir." };
+  const { data, error } = await yoneticiIstemci().from("isler").update({ durum: "bekliyor", duzeltme: not, guncelleme: new Date().toISOString() })
+    .eq("id", id).eq("calisma_alani", alan.id).eq("durum", "hazir").not("onizleme", "is", null).is("yayin_onayi", null).is("duzeltme", null).select("id").maybeSingle();
+  if (error) return { hata: error.message };
+  if (!data) return { hata: "Bu video artık karar beklemiyor." };
+  await olayYaz({ calisma_alani: alan.id, kullanici: kullanici.id, tur: "duzeltme_istendi", detay: { baslik: is.baslik, not } });
+  tazele();
+}
+
 export async function istekSil(f: FormData) {
   const { db, alan } = await alanliOturum();
-  await db.from("isler").delete().eq("id", String(f.get("id"))).eq("calisma_alani", alan.id);
+  await db.from("isler").delete().eq("id", String(f.get("id"))).eq("calisma_alani", alan.id).is("onizleme", null);
   tazele();
 }
 

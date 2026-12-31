@@ -4,6 +4,7 @@ import { Kabuk } from "@/components/Kabuk";
 import { EylemFormu, Gonder } from "@/components/Form";
 import { IsKarti, MarkaMetni } from "@/components/Istekler";
 import { OnayFormu } from "@/components/OnayFormu";
+import { IsKarari } from "@/components/olur/Izle";
 import { IS_SUTUNLARI, krediTopla, markaSema, type Is } from "@/lib/istek";
 import { AJANS } from "@/lib/menu";
 import { oturum } from "@/lib/oturum";
@@ -26,7 +27,7 @@ export default async function Panel() {
   const { profil } = await oturum();
   if (!profil?.yonetici) redirect("/panel");
   const db = yoneticiIstemci();
-  const [{ data: kisiler }, { data: alanlar }, { data: uyeler }, { data: hesaplar }, { data: bag }, { data: olaylar }, { count: anahtar }, { data: isler }, { data: taslaklar }, { data: kredi }, { data: ajan }, giris] = await Promise.all([
+  const [{ data: kisiler }, { data: alanlar }, { data: uyeler }, { data: hesaplar }, { data: bag }, { data: olaylar }, { count: anahtar }, { data: isler }, { data: hazirlar }, { data: taslaklar }, { data: kredi }, { data: ajan }, giris] = await Promise.all([
     db.from("profiller").select("id, email, ad, yonetici, olusturma").order("olusturma", { ascending: false }),
     db.from("calisma_alanlari").select("id, ad, hedef_gun, olusturma").order("olusturma", { ascending: false }),
     db.from("uyeler").select("calisma_alani, kullanici, rol"),
@@ -35,6 +36,7 @@ export default async function Panel() {
     db.from("olaylar").select("zaman, kaynak, tur, calisma_alani, kullanici, detay").order("zaman", { ascending: false }).limit(40),
     db.from("api_anahtarlari").select("id", { count: "exact", head: true }).is("iptal", null).eq("ajan", false),
     db.from("isler").select(IS_SUTUNLARI).eq("durum", "bekliyor").order("olusturma"),
+    db.from("isler").select(IS_SUTUNLARI).eq("durum", "hazir").not("onizleme", "is", null).is("yayin_onayi", null).is("duzeltme", null).order("olusturma"),
     db.from("uretim").select("calisma_alani, marka_taslak").not("marka_taslak", "is", null),
     db.from("kredi_ozeti").select("is_id, calisma_alani, kredi, ses"),
     db.from("api_anahtarlari").select("onek, son_kullanim").eq("ajan", true).is("iptal", null).maybeSingle(),
@@ -43,7 +45,7 @@ export default async function Panel() {
   const ad = new Map((alanlar || []).map((a) => [a.id, a.ad]));
   const kisi = new Map((kisiler || []).map((k) => [k.id, k.email]));
   const say = <T,>(l: T[] | null, f: (x: T) => boolean) => (l || []).filter(f).length;
-  const harcanan = krediTopla(kredi, "calisma_alani"), onay = (isler?.length ?? 0) + (taslaklar?.length ?? 0);
+  const harcanan = krediTopla(kredi, "calisma_alani"), isHarcanan = krediTopla(kredi, "is_id"), onay = (isler?.length ?? 0) + (hazirlar?.length ?? 0) + (taslaklar?.length ?? 0);
   const alansiz = (kisiler || []).filter((k) => !k.yonetici && !say(uyeler, (u) => u.kullanici === k.id));
   const sonGiris = (id: string) => giris?.get(id) ?? null;
   const kisiSirasi = [...(kisiler || [])].sort((a, b) => (sonGiris(b.id) ?? "").localeCompare(sonGiris(a.id) ?? ""));
@@ -52,7 +54,9 @@ export default async function Panel() {
         <header className="baslik"><h1>Panel</h1><a className="dugme" href={AJANS}>Robotları aç</a></header>
         {onay > 0 && <h2>Onayını bekleyenler</h2>}
         {((isler || []) as Is[]).map((i) => (
-          <IsKarti key={i.id} is={i} harcanan={{ goruntu: 0, ses: 0 }} ust={`${ad.get(i.calisma_alani)}, ${kisi.get(i.yazan ?? "") ?? "bilinmiyor"}`}><div className="satir"><OnayFormu id={i.id} /></div></IsKarti>))}
+          <IsKarti key={i.id} is={i} harcanan={isHarcanan(i.id)} ust={`${ad.get(i.calisma_alani)}, ${kisi.get(i.yazan ?? "") ?? "bilinmiyor"}`}><div className="satir"><OnayFormu id={i.id} sinir={i.kredi_sinir} /></div></IsKarti>))}
+        {((hazirlar || []) as Is[]).map((i) => (
+          <IsKarti key={i.id} is={i} harcanan={isHarcanan(i.id)} ust={ad.get(i.calisma_alani)}><IsKarari id={i.id} ad={i.baslik} /></IsKarti>))}
         {(taslaklar || []).map((t) => {
           const m = markaSema.parse(t.marka_taslak);
           return (
