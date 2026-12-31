@@ -4,6 +4,12 @@ export type OlurVideo = {
   /** Doğrudan açılan video dosyası; `link` ise videonun başka bir sayfadaki adresi. */
   video: string | null; link: string | null;
   durum: "bekliyor" | "verildi" | "duzeltmede" | "sirada" | "yayinda" | "sorun";
+  /** Oluru verilmiş video, kişinin doğrudan bağlı hesaplarına planlanabilir. Yalnız alanın yöneticisine gelir. */
+  planla?: { alan: string; gun: string; hesaplar: { id: string; platform: string; ad: string }[] };
+  /** Sitenin planladığı paylaşımlar: sırada bekleyenler ve çıkamayanlar. */
+  plan?: { alan: string; bekleyen: string[]; cikmayan: string[] };
+  /** Çıkamadıysa nedeni. */
+  neden?: string;
   /** İstenen düzeltme. Video "duzeltmede" ise yeni sürümü bekleniyor, "bekliyor" ise yeni sürümü geldi. */
   istenen?: string;
   /** Yalnız karar verebilene gelir. "is": markanın isteği, "ajans": ajansın onay kapısındaki video ve sürümü. */

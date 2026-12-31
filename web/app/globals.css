@@ -377,3 +377,4 @@ button.hucre-kutu{cursor:pointer}.hucre-kutu img{width:100%;height:100%;object-f
   .bg-baslik h1{font-size:1.8rem}.bg-kart{padding:18px 16px}.bg-sayilar{grid-template-columns:repeat(2,minmax(0,1fr));padding:16px;gap:16px}.bg-sayilar dd{font-size:1.7rem}
   .bg-satir{display:grid;grid-template-columns:54px minmax(0,1fr);gap:8px 14px}.bg-satir .karar-kutu{grid-column:1/-1}.bg-mudur{max-width:none}
 }
+.planla summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:500}.planla form{max-height:46dvh;overflow:auto;padding:2px}.planla .yan{display:flex;align-items:center;gap:10px;min-height:44px}

@@ -2,6 +2,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { hazirKarar } from "@/app/panel/istekEylemleri";
+import { Planla } from "./Planla";
 import { DURUM_ADI, type OlurVideo } from "@/lib/olurTipleri";
 
 const AJANS = "/panel/ajans/veri";
@@ -99,6 +100,8 @@ export function useIzle(bitti?: (s: Sonuc) => void): [(v: OlurVideo) => void, Re
         <div className="izle-alt">
           <p className="soluk">{[v.marka, v.dil].filter(Boolean).join(" · ")}</p><h2 id="izle-ad">{v.ad}</h2><Istenen v={v} />
           {v.durum === "bekliyor" ? <Karar v={v} buyuk bitti={bitti} /> : <p className="soluk">{v.yer}</p>}
+          {v.neden && <p className="mesaj hata">{v.neden}</p>}
+          <Planla key={v.id} v={v} />
           {v.link && <a href={v.link} target="_blank" rel="noopener">{v.durum === "yayinda" ? "Paylaşımı aç" : "Videoyu aç"}</a>}
         </div>
       </div>

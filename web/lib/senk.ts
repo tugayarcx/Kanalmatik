@@ -90,8 +90,9 @@ async function dogrudanSenkronizeEt(b: DogrudanSatir) {
       if (e2) throw e2;
     }
     const canli = new Set(satirlar.map((s) => s.kaynak_id));
-    const { data: kayitli } = await db.from("paylasimlar").select("id, kaynak_id").eq("hesap", hesap.id);
-    const sil = (kayitli || []).filter((x) => !canli.has(x.kaynak_id)).map((x) => x.id);
+    // Bizim planlarımız ve az önce çıkardıklarımız (platformun listesine geç girebilir) durur.
+    const { data: kayitli } = await db.from("paylasimlar").select("id, kaynak_id, guncelleme").eq("hesap", hesap.id).not("kaynak_id", "like", "plan:%");
+    const sil = (kayitli || []).filter((x) => !canli.has(x.kaynak_id) && Date.now() - new Date(x.guncelleme).getTime() > 3_600_000).map((x) => x.id);
     if (sil.length) await db.from("paylasimlar").delete().in("id", sil);
     await db.from("baglantilar").update({ ad: `${PLATFORM[b.tur]} ${h.ad}`, son_senk: new Date().toISOString(), son_hata: null }).eq("id", b.id);
     return { hesap: 1, paylasim: satirlar.length };
@@ -101,7 +102,7 @@ async function dogrudanSenkronizeEt(b: DogrudanSatir) {
     // İzin yoksa hesaptan okunan veri de tutulmaz (YouTube API kuralı).
     if (dustu) {
       const { data: hs } = await db.from("hesaplar").select("id").eq("baglanti", b.id);
-      if (hs?.length) await db.from("paylasimlar").delete().in("hesap", hs.map((x) => x.id));
+      if (hs?.length) await db.from("paylasimlar").delete().in("hesap", hs.map((x) => x.id)).not("kaynak_id", "like", "plan:%");
     }
     await db.from("baglantilar").update({ son_hata: mesaj.slice(0, 300) }).eq("id", b.id);
     throw new Error(mesaj);

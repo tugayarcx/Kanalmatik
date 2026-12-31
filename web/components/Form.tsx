@@ -10,14 +10,14 @@ export function Gonder({ children, sinif = "dugme" }: { children: ReactNode; sin
 }
 
 /** Sunucu eylemiyle çalışan form; hata/bilgi/tek seferlik anahtar ya da linki gösterir. */
-export function EylemFormu({ eylem, children, dugme, sinif = "yigin" }: {
-  eylem: (s: Sonuc, f: FormData) => Promise<Sonuc>; children?: ReactNode; dugme: string; sinif?: string;
+export function EylemFormu({ eylem, children, dugme, sinif = "yigin", ikincil }: {
+  eylem: (s: Sonuc, f: FormData) => Promise<Sonuc>; children?: ReactNode; dugme: string; sinif?: string; ikincil?: boolean;
 }) {
   const [s, gonder] = useActionState(eylem, undefined);
   return (
     <form action={gonder} className={sinif}>
       {children}
-      <div><Gonder>{dugme}</Gonder></div>
+      <div><Gonder sinif={ikincil ? "dugme ikincil" : undefined}>{dugme}</Gonder></div>
       {s?.hata && <p className="mesaj hata" role="alert">{s.hata}</p>}
       {s?.bilgi && <p className="mesaj bilgi" role="status">{s.bilgi}</p>}
       {s?.link && <p className="kod">{s.link}</p>}
