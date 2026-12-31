@@ -10,7 +10,7 @@ const ORNEK = [
 ] as const;
 const ADIMLAR = [
   ["#ffb000", "İsteyin", "Aklınızdaki videoyu birkaç cümleyle yazın."],
-  ["#3a6ff7", "Hazırlansın", "Onaylanan istek durak durak ilerler: senaryo, ses, kurgu."],
+  ["#3a6ff7", "Hazırlansın", "İsteğiniz durak durak ilerler: senaryo, ses, kurgu."],
   ["#22a55b", "Yayına girsin", "Video takvimdeki yerini alır, günü gelince çıkar."],
 ] as const;
 

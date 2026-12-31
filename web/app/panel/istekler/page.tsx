@@ -2,7 +2,7 @@ import Link from "next/link";
 import { EylemFormu, Gonder } from "@/components/Form";
 import { IsKarti } from "@/components/Istekler";
 import { OnayFormu } from "@/components/OnayFormu";
-import { DILLER, IS_SUTUNLARI, krediTopla, type Is } from "@/lib/istek";
+import { DILLER, GUNLUK_HAK, IS_SUTUNLARI, krediTopla, type Is } from "@/lib/istek";
 import { alanliOturum } from "@/lib/oturum";
 import { istekEkle, istekSil } from "../istekEylemleri";
 
@@ -16,13 +16,16 @@ export default async function Istekler() {
   return (
     <>
       <header className="baslik"><div><h1>İstekler</h1><p className="soluk">
-        {alan.ad} için yeni videolar. {profil?.yonetici ? "Senin eklediğin istek onaylı sayılır." : "İstekler onaylanınca üretime girer."} Bu alanda şimdiye kadar {toplam.goruntu} görüntü ve {toplam.ses} ses kredisi harcandı.</p></div></header>
+        {alan.ad} için yeni videolar. {profil?.yonetici ? "Senin eklediğin istek onaylı sayılır." : `Günde ${GUNLUK_HAK} video isteyebilirsin.`} Bu alanda şimdiye kadar {toplam.goruntu} görüntü ve {toplam.ses} ses kredisi harcandı.</p></div></header>
       <section className="kart yigin"><h2>Yeni video iste</h2>
-        <EylemFormu eylem={istekEkle} dugme={profil?.yonetici ? "Üretim sırasına ekle" : "Onaya gönder"}>
+        <EylemFormu eylem={istekEkle} dugme={profil?.yonetici ? "Üretim sırasına ekle" : "İsteği gönder"}>
           <label>Videonun adı<input type="text" name="baslik" required maxLength={120} /></label>
           <label>Prompt<textarea name="prompt" required rows={6} maxLength={6000} placeholder="Ne anlatsın, nasıl başlasın, ne görünsün, nasıl bitsin?" /></label>
           <div className="satir istek-satiri">
             <fieldset className="diller"><legend>Diller</legend>{Object.entries(DILLER).map(([k, ad]) => <label key={k} className="yan"><input type="checkbox" name="dil" value={k} defaultChecked={k === "tr"} />{ad}</label>)}</fieldset>
+            {!profil?.yonetici && <fieldset className="diller goruntu"><legend>Görüntü</legend>
+                <label className="yan"><input type="radio" name="goruntu" value="cizim" defaultChecked />Çizim ve yazı, hemen sıraya girer</label>
+                <label className="yan"><input type="radio" name="goruntu" value="gercekci" />Gerçekçi yapay zekâ görüntüsü, önce onay bekler</label></fieldset>}
             <label>İstenen gün (boş kalabilir)<input type="date" name="gun" /></label>
             {profil?.yonetici && <label>En çok görüntü kredisi<input type="number" name="sinir" min={0} max={1000} defaultValue={50} required /></label>}
           </div>

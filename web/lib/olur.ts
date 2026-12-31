@@ -107,7 +107,7 @@ export async function olurVerisi(o: Oturum) {
       const istendi = duzeltmeIstegi(i), duzeltmede = !!i.onizleme && !!i.duzeltme && ["bekliyor", "onaylandi", "yapiliyor", "hazir"].includes(i.durum);
       if (duzeltmede) { durak.kurgu++; banda(4, i.id, i.baslik, istendi ? "Düzeltme istendi, onay bekliyor." : "Düzeltmesi yapılıyor."); }
       else if (i.durum === "bekliyor") { durak.fikir++; banda(1, i.id, i.baslik, "Onay bekliyor. Onaylanınca senaryosu yazılır."); }
-      else if (i.durum === "onaylandi") { durak.senaryo++; banda(2, i.id, i.baslik, "Onaylandı, senaryo sırasında."); }
+      else if (i.durum === "onaylandi") { durak.senaryo++; banda(2, i.id, i.baslik, "Sırada, senaryosu yazılacak."); }
       else if (i.durum === "yapiliyor") { durak.kurgu++; banda(4, i.id, i.baslik, "Ses ve görüntü hazırlanıyor."); }
       if (!i.onizleme || (i.durum !== "hazir" && !duzeltmede)) continue;
       const film = /\.mp4(\?|$)/.test(i.onizleme);
@@ -128,7 +128,7 @@ export async function olurVerisi(o: Oturum) {
   durak.kurgu += (ajans?.videolar ?? []).filter((x) => x.durum === "duzeltmede").length; durak.olur = bekleyen.length; durak.yayin = verilen.length + sirada.length;
 
   for (const x of bekleyen) banda(5, x.id, x.ad, "Hazır, olur bekliyor.", x.kapak);
-  for (const x of [...sirada, ...verilen]) banda(6, x.id, x.ad, x.durum === "sirada" ? `Takvimde: ${x.yer}.` : "Olur verildi, takvime girecek.", x.kapak);
+  for (const x of [...sirada, ...verilen]) banda(6, x.id, x.ad, x.durum === "sirada" ? `Takvimde: ${x.yer}.` : "Olur verildi, yayın gününü bekliyor.", x.kapak);
   // Bantta her durakta bir video durur, olur kapısının önünde üç.
   const say: Record<number, number> = {}, kartlar = bant.sort((a, b) => a.asama - b.asama).filter((k) => (say[k.asama] = (say[k.asama] ?? 0) + 1) <= (k.asama === 5 ? 3 : 1));
 

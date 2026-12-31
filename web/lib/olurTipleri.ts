@@ -16,7 +16,7 @@ export type OlurVideo = {
   istenen?: string;
   /** Nasıl yapıldığı: kayıtlı üretim adımları. */
   adimlar?: Adim[];
-  /** Yalnız karar verebilene gelir. "uye": marka yöneticisi, yalnız düzeltme isteyebilir. "is": markanın isteği, "ajans": ajansın onay kapısındaki video ve sürümü. */
+  /** Yalnız karar verebilene gelir. "uye": marka yöneticisi, kendi videosuna olur verir ya da düzeltme ister. "is": markanın isteği, "ajans": ajansın onay kapısındaki video ve sürümü. */
   karar?: { tur: "is" } | { tur: "uye" } | { tur: "ajans"; surum: string; m: string };
 };
 export type GunSatiri = { id: string; ad: string; gun: number };

@@ -2,15 +2,15 @@
 import Link from "next/link";
 import { useState } from "react";
 import type { OlurVerisi } from "@/lib/olur";
-import { Istenen, Kapak, Karar, mudureYaz, useIzle, VideoKarti, type Sonuc } from "./Izle";
+import { Istenen, Kapak, Karar, mudureYaz, UYE_SONUC, useIzle, VideoKarti, type Sonuc } from "./Izle";
 
 /** Olurunu bekleyen videolar, altında düzeltmeye gidenler. Son kararın sonucu üstte yazar. */
 export function Bekleyenler({ v }: { v: OlurVerisi }) {
   const [sonuc, setSonuc] = useState<Sonuc | null>(null), [ac, izle] = useIzle(setSonuc);
   return (
     <section id="olur" className="ob-bolum">
-      <h2>{v.yonetici ? "Olurunu bekleyenler" : "Olur bekleyenler"}</h2>
-      {sonuc && <p className={"karar-sonuc" + (sonuc.olur ? "" : " dz")} role="status"><b>{sonuc.olur ? "Olur verdin" : "Düzeltmeye gitti"}</b>“{sonuc.ad}”. {sonuc.olur ? "Takvime girecek." : "Yeni sürümü gelince burada yeniden olurunu bekler."}</p>}
+      <h2>{v.yonetici || v.bekleyen.some((x) => x.karar) ? "Olurunu bekleyenler" : "Olur bekleyenler"}</h2>
+      {sonuc && <p className={"karar-sonuc" + (sonuc.olur ? "" : " dz")} role="status"><b>{sonuc.olur ? "Olur verdin" : "Düzeltmeye gitti"}</b>“{sonuc.ad}”. {sonuc.olur ? sonuc.uye ? UYE_SONUC : "Takvime girecek." : "Yeni sürümü gelince burada yeniden olurunu bekler."}</p>}
       {!v.bekleyen.length && <p className="ob-bos">Şu an bekleyen video yok.</p>}
       {v.bekleyen.map((x) => (
         <article key={x.id} className="bekleyen-karti">
