@@ -44,7 +44,7 @@ async function sonuclandir(f: FormData, alanlar: object, tur: string) {
   const { kullanici } = await onayci(), id = String(f.get("id"));
   const { data, error } = await yoneticiIstemci().from("isler").update(alanlar).eq("id", id).eq("durum", "bekliyor").select("calisma_alani, baslik").maybeSingle();
   if (error) throw new Error(error.message);
-  if (data) await olayYaz({ calisma_alani: data.calisma_alani, kullanici: kullanici.id, tur, detay: { baslik: data.baslik } });
+  if (data) await olayYaz({ calisma_alani: data.calisma_alani, kullanici: kullanici.id, tur, detay: { id, baslik: data.baslik } });
   tazele();
 }
 
@@ -70,7 +70,7 @@ export async function hazirKarar(id: string, duzeltme: string | null): Promise<S
     .eq("id", id).eq("durum", "hazir").select("calisma_alani, baslik").maybeSingle();
   if (error) return { hata: error.message };
   if (!data) return { hata: "Bu video artık karar beklemiyor." };
-  await olayYaz({ calisma_alani: data.calisma_alani, kullanici: kullanici.id, tur: not ? "duzeltme_istendi" : "yayin_onaylandi", detay: { baslik: data.baslik, ...(not && { not }) } });
+  await olayYaz({ calisma_alani: data.calisma_alani, kullanici: kullanici.id, tur: not ? "duzeltme_istendi" : "yayin_onaylandi", detay: { id, baslik: data.baslik, ...(not && { not }) } });
   tazele();
 }
 
@@ -85,7 +85,7 @@ export async function duzeltmeIste(id: string, metin: string): Promise<Sonuc> {
     .eq("id", id).eq("calisma_alani", alan.id).eq("durum", "hazir").not("onizleme", "is", null).is("yayin_onayi", null).is("duzeltme", null).select("id").maybeSingle();
   if (error) return { hata: error.message };
   if (!data) return { hata: "Bu video artık karar beklemiyor." };
-  await olayYaz({ calisma_alani: alan.id, kullanici: kullanici.id, tur: "duzeltme_istendi", detay: { baslik: is.baslik, not } });
+  await olayYaz({ calisma_alani: alan.id, kullanici: kullanici.id, tur: "duzeltme_istendi", detay: { id, baslik: is.baslik, not } });
   tazele();
 }
 

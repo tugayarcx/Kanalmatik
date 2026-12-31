@@ -1,5 +1,7 @@
 import { z } from "zod";
 import { DILLER, EN_COK_BEKLEYEN, IS_SUTUNLARI, krediTopla, markaSema, bekleyenSayisi, type Is } from "@/lib/istek";
+import { ADIM_TURLERI } from "@/lib/adimTipleri";
+import { DURAK_ADLARI, URETIM_ADIMI } from "@/lib/adim";
 import { ajanDogrula } from "@/lib/mcp";
 import { olayYaz } from "@/lib/senk";
 import { yoneticiIstemci } from "@/lib/supabase/admin";
@@ -39,6 +41,9 @@ const govde = z.discriminatedUnion("islem", [
     onizleme: z.string().startsWith("https://").max(500).optional(), cevap: z.string().max(1000).optional() }),
   z.object({ islem: z.literal("istek"), alan: z.uuid(), baslik: z.string().trim().min(1).max(120), prompt: z.string().trim().min(1).max(6000),
     diller: z.array(z.enum(Object.keys(DILLER) as (keyof typeof DILLER)[])).min(1).default(["tr"]), istenen_gun: z.iso.date().optional() }).strict(),
+  // Videonun gerçekten yapılan adımı; üye bunu bantta görür. `zaman` verilmezse şimdi.
+  z.object({ islem: z.literal("adim"), id: z.uuid(), durak: z.enum(DURAK_ADLARI), adim: z.enum(ADIM_TURLERI), metin: z.string().trim().min(1).max(200),
+    zaman: z.iso.datetime({ offset: true }).refine((t) => Date.parse(t) <= Date.now() + 60_000, "gelecekte olamaz").optional() }).strict(),
   z.object({ islem: z.literal("kredi"), is: z.uuid().optional(), alan: z.uuid().optional(), kredi: z.number().min(-10000).max(10000),
     saglayici: z.enum(["higgsfield", "elevenlabs"]), aciklama: z.string().max(300).optional() }).refine((x) => x.is || x.alan, "is ya da alan gerekli"),
 ]);
@@ -57,6 +62,14 @@ export async function POST(istek: Request) {
     if (!data) return cevapla({ hata: "Onaylı ve açık böyle bir iş yok" }, 404);
     await olayYaz({ calisma_alani: data.calisma_alani, kaynak: "claude", tur: "is_guncellendi", detay: { id, durum: data.durum } });
     return cevapla({ tamam: true, durum: data.durum });
+  }
+  if (g.islem === "adim") {
+    const { islem, zaman, ...detay } = g;
+    const { data, error } = await db.from("isler").select("calisma_alani").eq("id", g.id).in("durum", ACIK_IS).maybeSingle();
+    if (error) return cevapla({ hata: error.message }, 500);
+    if (!data) return cevapla({ hata: "Onaylı ve açık böyle bir iş yok" }, 404);
+    await olayYaz({ calisma_alani: data.calisma_alani, kaynak: "claude", tur: URETIM_ADIMI, detay, ...(zaman && { zaman }) });
+    return cevapla({ tamam: true });
   }
   if (g.islem === "istek") {
     const { islem, alan: calisma_alani, ...istenen } = g;
