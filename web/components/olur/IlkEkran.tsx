@@ -5,7 +5,7 @@ import { EylemFormu } from "@/components/Form";
 import { DILLER } from "@/lib/istek";
 import { Bant } from "./Bant";
 
-/** Bandında henüz videosu olmayan üye: örnek akışı izler, ilk isteğini yanında yazar. `marka`: daha alanı da yok, adını burada verir. */
+/** Bandında henüz videosu olmayan üye: Olur'un kendi videolarını izler, ilk isteğini yanında yazar. `marka`: daha alanı da yok, adını burada verir. */
 export function IlkEkran({ marka, hesapVar, children }: { marka?: boolean; hesapVar?: boolean; children?: ReactNode }) {
   return (
     <div className="ana-ekran">
@@ -15,7 +15,7 @@ export function IlkEkran({ marka, hesapVar, children }: { marka?: boolean; hesap
           <header className="ana-baslik"><p>Hoş geldin</p><h1>Bant hazır. <span style={{ display: "block" }}>İlk video ne olsun?</span></h1></header>
           <section className="ob-bolum">
             <h2>Videonu iste</h2>
-            <p className="soluk">Bantta dönen videolar örnek. İsteğini gönderince kendi videon gelir, hangi durakta olduğunu buradan izlersin.</p>
+            <p className="soluk">Bantta dönenler Olur’un kendi videoları. İsteğini gönderince kendi videon gelir, hangi durakta olduğunu buradan izlersin.</p>
             <EylemFormu eylem={ilkIstek} dugme="İsteği gönder" sinif="ilk-form">
               {marka && <label>Markanın adı<input type="text" name="ad" placeholder="ör. Köşe Fırın" required maxLength={80} /></label>}
               <label>Videonun adı<input type="text" name="baslik" placeholder="ör. Sabah fırından ne çıkar?" required maxLength={120} /></label>

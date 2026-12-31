@@ -1,6 +1,8 @@
 import "server-only";
 import { z } from "zod";
 import { cache } from "react";
+import { adimlariOku } from "./adim";
+import type { Adim } from "./adimTipleri";
 import { ACIK_NOT, ekranVerisi } from "./ajans";
 import type { BantKarti } from "./bantYolu";
 import { dogrudanMi } from "./dogrudan";
@@ -90,11 +92,14 @@ async function ajansKapisi(bugun: string) {
 
 export async function olurVerisi(o: Oturum) {
   const yonetici = !!o.profil?.yonetici, bugun = bugunIstanbul(), simdi = yerel();
-  const [alanlar, ajans] = await Promise.all([alanlariOku(o), yonetici ? ajansKapisi(bugun) : null]);
+  const saat = (t: string) => neZaman(yerel(new Date(t)), bugun);
+  const [alanlar, ajans, kayitlar] = await Promise.all([alanlariOku(o), yonetici ? ajansKapisi(bugun) : null,
+    Promise.all(o.alanlar.map((a) => adimlariOku(o.db, a.id, yonetici || a.rol !== "uye", saat)))]);
+  const adimlar = new Map(kayitlar.flatMap((m) => [...m]));
 
   const durak = { fikir: 0, senaryo: 0, ses: 0, kurgu: 0, olur: 0, yayin: 0 };
   const istekler: OlurVideo[] = [], bant: BantKarti[] = [];
-  const banda = (asama: number, id: string, ad: string, not: string, kapak: string | null = null) => bant.push({ id: `${id}|${asama}`, ad, asama, not, kapak });
+  const banda = (asama: number, id: string, ad: string, not: string, kapak: string | null = null, yapilan: Adim[] | undefined = adimlar.get(id)) => bant.push({ id: `${id}|${asama}`, ad, asama, not, kapak, adimlar: yapilan });
   for (const { alan, isler, u, d } of alanlar) {
     const dogrudan = alan.rol === "uye" ? [] : d.hesaplar.filter((h) => dogrudanMi(h.kaynak_id.split(":")[0])).map((h) => ({ id: h.id, platform: h.platform, ad: h.kullanici_adi ?? h.kanal }));
     for (const i of isler) {
@@ -106,7 +111,7 @@ export async function olurVerisi(o: Oturum) {
       else if (i.durum === "yapiliyor") { durak.kurgu++; banda(4, i.id, i.baslik, "Ses ve görüntü hazırlanıyor."); }
       if (!i.onizleme || (i.durum !== "hazir" && !duzeltmede)) continue;
       const film = /\.mp4(\?|$)/.test(i.onizleme);
-      istekler.push({ id: i.id, ad: i.baslik, marka: alan.ad, dil: i.diller.map((x) => DILLER[x as keyof typeof DILLER] ?? x).join(", "), kapak: null, video: film ? i.onizleme : null, link: film ? null : i.onizleme,
+      istekler.push({ id: i.id, adimlar: adimlar.get(i.id), ad: i.baslik, marka: alan.ad, dil: i.diller.map((x) => DILLER[x as keyof typeof DILLER] ?? x).join(", "), kapak: null, video: film ? i.onizleme : null, link: film ? null : i.onizleme,
         yer: istendi ? "düzeltme onay bekliyor" : i.istenen_gun ? neZaman(i.istenen_gun, bugun) : "gün seçilmedi", durum: i.duzeltme ? "duzeltmede" : i.yayin_onayi ? "verildi" : "bekliyor", istenen: (yonetici || (alan.rol !== "uye" && i.durum !== "hazir")) && i.duzeltme || undefined, karar: yonetici ? { tur: "is" } : alan.rol !== "uye" ? { tur: "uye" } : undefined,
         planla: dogrudan.length && film && i.yayin_onayi && !i.duzeltme ? { alan: alan.id, gun: i.istenen_gun && i.istenen_gun > bugun ? i.istenen_gun : gunEkle(bugun, 1), hesaplar: dogrudan } : undefined });
     }

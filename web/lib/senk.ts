@@ -148,6 +148,6 @@ export async function arkadaTazele(calismaAlani: string, enEskiDakika = 10) {
   return eski.length > 0;
 }
 
-export async function olayYaz(o: { calisma_alani?: string | null; kullanici?: string | null; kaynak?: string; tur: string; detay?: object }) {
+export async function olayYaz(o: { calisma_alani?: string | null; kullanici?: string | null; kaynak?: string; tur: string; detay?: object; zaman?: string }) {
   await yoneticiIstemci().from("olaylar").insert({ kaynak: "panel", detay: {}, ...o });
 }
