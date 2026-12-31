@@ -42,6 +42,15 @@ async function onayListesi(): Promise<Onay[]> {
   return kayitSema.safeParse(data?.veri).data?.onay ?? [];
 }
 
+/** Olur bekleyen video sayısı: karar verilmiş ya da düzeltmesi istenmiş sürümler sayılmaz. Menüdeki sayı için, hafif okuma. */
+export async function bekleyenOnay() {
+  const db = yoneticiIstemci();
+  const [liste, { data, error }] = await Promise.all([onayListesi(), db.from("ajans_notlar").select("video, surum").in("tur", ["onay", "duzelt"]).in("durum", ACIK_NOT)]);
+  if (error) throw new Error(error.message);
+  const kararli = new Set(data.map((n) => `${n.video}|${n.surum}`));
+  return liste.filter((x) => !kararli.has(`${x.id}|${x.surum}`)).length;
+}
+
 /** Ekranın verisi. `bilinen` tarayıcıdaki kaydın zamanıdır: kayıt değişmediyse yeniden gönderilmez. */
 export async function ekranVerisi(tam: boolean, bilinen: string | null) {
   const db = yoneticiIstemci();

@@ -24,18 +24,19 @@ async function kararVer(v: OlurVideo, duzeltme: string | null) {
 
 /** Olur ve Düzelt düğmeleri. Olur takvime soktuğu için bir kez daha sorar. */
 export type Sonuc = { ad: string; olur: boolean };
-export function Karar({ v, buyuk, bitti }: { v: OlurVideo; buyuk?: boolean; bitti?: (s: Sonuc) => void }) {
+/** `hepsi`: aynı videonun öteki dilleri; karar hepsine birden gider. */
+export function Karar({ v, buyuk, bitti, hepsi }: { v: OlurVideo; buyuk?: boolean; bitti?: (s: Sonuc) => void; hepsi?: OlurVideo[] }) {
   const [hal, setHal] = useState<"soru" | "emin" | "duzelt" | "bitti">("soru"), [yazi, setYazi] = useState(""), [hata, setHata] = useState(""), [mesgul, setMesgul] = useState(false), [olur, setKarar] = useState(true), yol = useRouter();
   if (!v.karar) return <p className="olur-not">Onay bekliyor.</p>;
   const gonder = async (duzeltme: string | null) => {
     setMesgul(true); setHata("");
-    try { await kararVer(v, duzeltme); setHal("bitti"); setKarar(duzeltme === null); bitti?.({ ad: v.ad, olur: duzeltme === null }); yol.refresh(); } catch (e) { setHata((e as Error).message); } finally { setMesgul(false); }
+    try { for (const x of hepsi?.length ? hepsi : [v]) await kararVer(x, duzeltme); setHal("bitti"); setKarar(duzeltme === null); bitti?.({ ad: v.ad, olur: duzeltme === null }); yol.refresh(); } catch (e) { setHata((e as Error).message); if (hepsi && hepsi.length > 1) yol.refresh(); } finally { setMesgul(false); }
   };
   const geri = <button type="button" className="ob-ikincil" disabled={mesgul} onClick={() => { setHal("soru"); setHata(""); }}>Vazgeç</button>;
   return (
     <div className={"karar-kutu" + (buyuk ? " buyuk-karar" : "")}>
       {hal === "soru" && <div className="karar-sira"><button type="button" className="ob-olur" onClick={() => setHal("emin")}>Olur</button><button type="button" className="ob-ikincil" onClick={() => setHal("duzelt")}>Düzelt</button></div>}
-      {hal === "emin" && <div className="karar-sira"><button type="button" className="ob-olur" disabled={mesgul} onClick={() => gonder(null)}>Evet, çıksın</button>{geri}</div>}
+      {hal === "emin" && <div className="karar-sira"><button type="button" className="ob-olur" disabled={mesgul} onClick={() => gonder(null)}>{hepsi && hepsi.length > 1 ? `Evet, ${hepsi.length} dil de çıksın` : "Evet, çıksın"}</button>{geri}</div>}
       {hal === "duzelt" && (
         <form className="karar-form" onSubmit={(e) => { e.preventDefault(); if (yazi.trim()) gonder(yazi.trim()); }}>
           <label>Ne değişsin?<textarea rows={2} maxLength={600} autoFocus value={yazi} onChange={(e) => setYazi(e.target.value)} placeholder="Örnek: son cümle daha yavaş okunsun" /></label>

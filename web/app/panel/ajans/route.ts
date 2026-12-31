@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { bekleyenOnay } from "@/lib/ajans";
 import { bekleyenSayisi } from "@/lib/istek";
 import { KANALMATIK_LOGO } from "@/lib/logolar";
 import { AJANS, menuKur, type Baglanti } from "@/lib/menu";
@@ -25,7 +26,7 @@ const sayfa = (sekmeler: string, menu: string) => `<!DOCTYPE html>
 <body>
 <header class="ust">
   <div class="ust-ic">
-    <a class="ad km" href="/panel/ajans" aria-label="Kanalmatik"><span>${KANALMATIK_LOGO}</span></a>
+    <a class="ad km" href="/panel/bugun" aria-label="Kanalmatik"><span>${KANALMATIK_LOGO}</span></a>
     <nav class="sekmeler" aria-label="Görünüm">
       ${sekmeler}
     </nav>
@@ -90,11 +91,11 @@ const bag = (b: Baglanti, sinif = "") => {
 export async function GET() {
   const { profil, alan } = await oturum();
   if (!profil?.yonetici) redirect("/panel");
-  const [bekleyen, uretim] = await Promise.all([bekleyenSayisi(), alan ? uretimVar(alan.id) : false]);
-  const { ust, diger } = menuKur({ admin: true, uretim, ...bekleyen }), toplam = bekleyen.onay + bekleyen.hazir;
-  const panel = ust.filter((b) => !b.yol.startsWith(AJANS));
+  const [bekleyen, uretim, kapida] = await Promise.all([bekleyenSayisi(), alan ? uretimVar(alan.id) : false, bekleyenOnay().catch(() => 0)]);
+  const { ust: panel, diger: hepsi, ajans } = menuKur({ admin: true, uretim, kapida, ...bekleyen }), toplam = bekleyen.onay + bekleyen.hazir + kapida;
+  const diger = hepsi.filter((b) => b.yol !== AJANS);
   const html = sayfa(
-    [...ust.filter((b) => b.yol.startsWith(AJANS)).map((b) => bag(b)), ...panel.map((b) => bag(b, "gizlenir"))].join("\n      "),
+    [...ajans.map((b) => bag(b)), ...panel.map((b) => bag(b, "gizlenir"))].join("\n      "),
     `<details class="ust-menu"><summary aria-label="Menü${toplam ? `, ${toplam} karar bekliyor` : ""}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11"/></svg><span class="yz">Menü</span>${toplam ? `<span class="ust-sayi">${toplam}</span>` : ""}</summary><div class="ust-acilan"><div class="ust-dar">${panel.map((b) => bag(b)).join("")}</div>${diger.map((b) => bag(b)).join("")}</div></details>`,
   );
   return new Response(html, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });

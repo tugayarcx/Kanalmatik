@@ -4,7 +4,7 @@ import { ajansEvi, OLUR } from "@/lib/adres";
 import { supabaseAcikAnahtar, supabaseAdres } from "@/lib/ayar";
 
 // Olur adresinde hiç var olmamış gibi davranan yollar: ajans, Panel ve üretim ajanının sayfaları.
-const YALNIZ_AJANS = /^\/(admin|ajans|panel\/(ajans|ajan|uretim|konular))(\/|$)/;
+const YALNIZ_AJANS = /^\/(admin|ajans|panel\/(ajans|ajan|uretim|konular|bugun|hafta|izlenme))(\/|$)/;
 // Ajans adresinde girişsiz açılan yollar. Gerisi girişe gider.
 const GIRISSIZ = /^\/(giris|sifre|auth\/callback)(\/|$)/;
 // Üyelere giden linkler eski adresle de paylaşılmış olabilir, hep Olur'da açılır.
@@ -42,7 +42,7 @@ export async function proxy(istek: NextRequest) {
     if (!data.user) return git("/giris", yol === "/" ? undefined : yol);
     const { data: p } = await supabase.from("profiller").select("yonetici").eq("id", data.user.id).maybeSingle();
     if (!p?.yonetici) return NextResponse.redirect(OLUR);
-    return yol === "/" || yol === "/panel" ? git("/panel/ajans") : yanit;
+    return yol === "/" || yol === "/panel" ? git("/panel/bugun") : yanit;
   }
   if (data.user && yol === "/") return git("/panel");
   if (!data.user && yol.startsWith("/panel")) return git("/giris", yol);
