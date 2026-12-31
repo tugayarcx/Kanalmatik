@@ -1,6 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { DILLER, DUZELTME_SUTUNLARI, duzeltmeIstegi, EN_COK_BEKLEYEN, GUNLUK_HAK, markaSema } from "@/lib/istek";
+import { DILLER, DUZELTME_SUTUNLARI, duzeltmeIstegi, EN_COK_BEKLEYEN, GUNLUK_DUZELTME, HAK_BITTI, kalanHak, markaSema } from "@/lib/istek";
 import { alanliOturum, oturum } from "@/lib/oturum";
 import { bugunIstanbul } from "@/lib/pil";
 import { olayYaz } from "@/lib/senk";
@@ -12,11 +12,9 @@ const sinirOku = (f: FormData) => { const n = Number(f.get("sinir")); return Num
 const onay = (kullanici: string, kredi_sinir: number) => ({ durum: "onaylandi", kredi_sinir, onaylayan: kullanici, onay_zamani: new Date().toISOString(), guncelleme: new Date().toISOString() });
 const tazele = () => { revalidatePath("/panel", "layout"); revalidatePath("/admin"); };
 
-/** Kişinin bugün (İstanbul günü) yazdığı olay sayısı; `is` verilirse yalnız o iş için. */
-async function bugunkuSayi(kullanici: string, tur: string, is?: string) {
-  let s = yoneticiIstemci().from("olaylar").select("id", { count: "exact", head: true }).eq("tur", tur).eq("kullanici", kullanici).gte("zaman", `${bugunIstanbul()}T00:00:00+03:00`);
-  if (is) s = s.eq("detay->>id", is);
-  const { count, error } = await s;
+/** Kişinin bu video için bugün (İstanbul günü) istediği düzeltme sayısı. */
+async function bugunkuDuzeltme(kullanici: string, is: string) {
+  const { count, error } = await yoneticiIstemci().from("olaylar").select("id", { count: "exact", head: true }).eq("tur", "duzeltme_istendi").eq("kullanici", kullanici).gte("zaman", `${bugunIstanbul()}T00:00:00+03:00`).eq("detay->>id", is);
   if (error) throw new Error(error.message);
   return count ?? 0;
 }
@@ -36,7 +34,7 @@ export async function istekEkle(_: Sonuc, f: FormData): Promise<Sonuc> {
   if (!diller.length) return { hata: "En az bir dil seç." };
   const sinir = profil?.yonetici ? sinirOku(f) : null;
   if (profil?.yonetici && sinir == null) return { hata: "Kredi sınırı 0 ile 1000 arasında olmalı." };
-  if (!profil?.yonetici && await bugunkuSayi(kullanici.id, "video_istendi") >= GUNLUK_HAK) return { hata: `Bugünkü ${GUNLUK_HAK} video hakkın doldu. Yarın yeniden isteyebilirsin.` };
+  if (!profil?.yonetici && !await kalanHak(kullanici.id)) return { hata: HAK_BITTI };
   // Çizimle hazırlanan video görüntü kredisi harcamaz, onay beklemez. Gerçekçi görüntü (Higgsfield) platform yöneticisinin onayını bekler.
   const kendiliginden = !profil?.yonetici && f.get("goruntu") === "cizim", onayli = kendiliginden ? 0 : sinir;
   const { count } = await db.from("isler").select("id", { count: "exact", head: true }).eq("calisma_alani", alan.id).eq("durum", "bekliyor");
@@ -110,7 +108,7 @@ export async function duzeltmeIste(id: string, metin: string): Promise<Sonuc> {
   const { data: is } = await db.from("isler").select("calisma_alani, baslik, kredi_sinir").eq("id", id).maybeSingle();
   const alan = is && alanlar.find((a) => a.id === is.calisma_alani);
   if (!alan || alan.rol === "uye") return { hata: "Düzeltmeyi yalnız markanın yöneticileri isteyebilir." };
-  if (await bugunkuSayi(kullanici.id, "duzeltme_istendi", id) >= GUNLUK_HAK) return { hata: `Bu video için bugün ${GUNLUK_HAK} düzeltme istedin. Yarın yeniden isteyebilirsin.` };
+  if (await bugunkuDuzeltme(kullanici.id, id) >= GUNLUK_DUZELTME) return { hata: `Bu video için bugün ${GUNLUK_DUZELTME} düzeltme istedin. Yarın yeniden isteyebilirsin.` };
   const simdi = new Date().toISOString();
   const { data, error } = await yoneticiIstemci().from("isler").update({ ...(is.kredi_sinir === 0 ? { durum: "onaylandi", onay_zamani: simdi } : { durum: "bekliyor" }), duzeltme: not, guncelleme: simdi })
     .eq("id", id).eq("calisma_alani", alan.id).eq("durum", "hazir").not("onizleme", "is", null).is("yayin_onayi", null).is("duzeltme", null).select("id").maybeSingle();
