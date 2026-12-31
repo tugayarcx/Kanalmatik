@@ -324,6 +324,13 @@ const Sahne = (function () {
       r.s.kutu(-1.0, .5, 1.3, 1.2, .55, .7, RENK.turuncu, .08); r.s.halka(-1.0, 1.05, 1.3, .2, .05, RENK.koyu, 0);
       r.s.halka(1.4, .62, 1.6, .5, .1, RENK.koyu); r.s.halka(1.4, .8, 1.6, .5, .1, RENK.murekkep);
     },
+    musteri(r) {   // karşılama masası: gelen istek kâğıtları tepside, telefon ve küçük bir çiçek
+      r.s = new Yapi(); r.s.plaka(0, 0, 0, r.w, r.d, .5, RENK.beyaz, .9, .1);
+      masa(r, .2, 1.0, 3.3); yerlestir(r, robot({ kulaklik: true, onluk: '#ffffff' }), .2, -.6);
+      r.s.kutu(-.75, 1.66, 1.05, 1.0, .1, .8, RENK.murekkep, .04); for (let i = 0; i < 3; i++) r.s.kutu(-.75 + (i % 2) * .06, 1.76 + i * .07, 1.05, .82, .05, .62, i === 2 ? RENK.turuncu : '#ffffff', .02, (i - 1) * .08);
+      r.s.kutu(1.15, 1.66, 1.1, .5, .07, .9, RENK.koyu, .06, -.2); r.n.kutu(1.15, 1.735, 1.1, .4, .02, .74, RENK.neon, .02, -.2);
+      r.s.sil(-2.2, .5, 2.1, .36, .28, .7, '#eef0f3', 20); [[-2.2, 1.55, 2.1], [-2.42, 1.4, 2.25], [-1.98, 1.42, 2.0]].forEach((q) => r.s.kure(q[0], q[1], q[2], .3, '#7fa08a'));
+    },
     plan(r) { r.s = new Yapi(); r.s.kutu(.3, .1, .9, 2.8, 1.0, 1.0, '#dbdee5', .1); yerlestir(r, robot({ hayalet: true }), .3, -.6, 0, .1); }
   };
 
@@ -544,7 +551,7 @@ const Sahne = (function () {
     // Odalar
     for (const [id, [x, z]] of Object.entries(Y.oda)) { const r = oda(id, x, z); ESYA[id](r); odaBitir(r); }
     { const r = oda('teknik', Y.teknik[0], Y.teknik[1], { w: 5.2, d: 5.0, ekran: false }); r.s = new Yapi(); r.s.plaka(0, 0, 0, 5.2, 5.0, .5, RENK.beyaz, .9, .1); ESYA.teknik(r); odaBitir(r); }
-    for (const [id, [x, z]] of Object.entries(Y.plan)) { const r = oda(id, x, z, { w: 6.4, d: 6.4, ekran: false }); ESYA.plan(r); odaBitir(r); }
+    for (const [id, [x, z]] of Object.entries(Y.plan)) { const r = oda(id, x, z, { w: 6.4, d: 6.4, ekran: false }); (r.plan ? ESYA.plan : ESYA[id])(r); odaBitir(r); }
     telefonKur(...Y.vitrin); mudurKur(...Y.mudur, Y.mudurY); tugayKur(...Y.tugay, Y.tugayY);
     MARKALAR.forEach((m, i) => dolap(m, ...Y.dolap[i]));
     // Kapılar
