@@ -13,6 +13,7 @@ const SONUC: Record<string, string> = {
   sure: "Bağlama isteğinin süresi doldu. Yeniden dene.",
   izin: "Bütün izinler verilmedi. Yeniden dene ve listedeki izinlerin hepsini açık bırak.",
   kanal: "Bu Google hesabında YouTube kanalı yok. Kanalın olduğu hesabı seç.",
+  hesap: "Bağlanacak Instagram hesabı bulunamadı. Hesabın işletme ya da içerik üreticisi hesabı olmalı; açılan sayfada onu seç.",
   yetki: "Hesap bağlamak için bu alanda yönetici olmalısın.",
   hata: "Hesap bağlanamadı. Birazdan yeniden dene.",
 };
@@ -66,7 +67,7 @@ export default async function Baglantilar({ searchParams }: { searchParams: Prom
                   <label><span className="soluk kucuk">Hesabın dili</span><select name="dil" defaultValue="tr">{Object.entries(DILLER).map(([k, ad]) => <option key={k} value={k}>{ad}</option>)}</select></label>
                 </EylemFormu>
               ))}
-              {acik.includes("instagram") && <p className="soluk kucuk">Instagram hesabın işletme ya da içerik üreticisi hesabı olmalı. Instagram’da Ayarlar’dan ücretsiz çevrilir.</p>}
+              {acik.includes("instagram") && <p className="soluk kucuk">Instagram hesabın işletme ya da içerik üreticisi hesabı olmalı; Instagram’da Ayarlar’dan ücretsiz çevrilir. Açılan sayfada Instagram ya da Facebook ile girer, işletme portföyünü ve hesabını seçersin. Mesaj izni sorulsa da mesajlarını okumayız.</p>}
               {acik.includes("youtube") && <p className="soluk kucuk">YouTube bağlayınca <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">YouTube Hizmet Şartları</a>’nı kabul etmiş olursun.</p>}
             </>}
           {dogrudan.map((b) => {

@@ -9,7 +9,7 @@ import { istanbuldan, kanallar, paylasimlar, RelayHatasi } from "./relay";
 /** Bir bağlantının kanal/hesap ve paylaşımlarını veritabanına çeker. Yetki kontrolü çağıranda. */
 export async function baglantiyiSenkronizeEt(baglantiId: string) {
   const db = yoneticiIstemci();
-  const { data: b, error } = await db.from("baglantilar").select("id, calisma_alani, tur, sifreli_anahtar, kanallar, haric, bitis").eq("id", baglantiId).single();
+  const { data: b, error } = await db.from("baglantilar").select("id, calisma_alani, tur, sifreli_anahtar, kanallar, haric, dis_kimlik").eq("id", baglantiId).single();
   if (error || !b) throw new Error("Bağlantı bulunamadı");
   if (b.tur !== "relay") return dogrudanSenkronizeEt(b as DogrudanSatir);
   try {
@@ -70,19 +70,14 @@ export async function baglantiyiSenkronizeEt(baglantiId: string) {
   }
 }
 
-type DogrudanSatir = { id: string; calisma_alani: string; tur: Dogrudan; sifreli_anahtar: string; bitis: string | null };
+type DogrudanSatir = { id: string; calisma_alani: string; tur: Dogrudan; sifreli_anahtar: string; dis_kimlik: string };
 const PLATFORM = { instagram: "Instagram", youtube: "YouTube" };
 
 /** Doğrudan bağlı hesabın adını ve son 14 günde çıkan videolarını yeniler. Daha eskisi tutulmaz. */
 async function dogrudanSenkronizeEt(b: DogrudanSatir) {
   const db = yoneticiIstemci();
   try {
-    const eski = coz(b.sifreli_anahtar), h = await hesabiOku(b.tur, { gizli: eski, bitis: b.bitis }, 14);
-    // Yenilenen izin önce yazılır: sonraki adım hata verse de kaybolmaz.
-    if (h.gizli !== eski || h.bitis !== b.bitis) {
-      const { error } = await db.from("baglantilar").update({ sifreli_anahtar: sifrele(h.gizli), bitis: h.bitis }).eq("id", b.id);
-      if (error) throw error;
-    }
+    const h = await hesabiOku(b.tur, { gizli: coz(b.sifreli_anahtar), kimlik: b.dis_kimlik }, 14);
     const { data: hesap, error } = await db.from("hesaplar").update({ kullanici_adi: h.ad }).eq("baglanti", b.id).select("id").single();
     if (error) throw error;
     const satirlar = h.yayinlar.map((y) => {
