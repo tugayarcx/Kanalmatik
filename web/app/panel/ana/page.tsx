@@ -4,6 +4,7 @@ import { Bekleyenler, Mudur, VideoSirasi } from "@/components/olur/AnaEkran";
 import { Bant } from "@/components/olur/Bant";
 import { IlkEkran } from "@/components/olur/IlkEkran";
 import { Tazeleniyor } from "@/components/Tazeleniyor";
+import { GUNLUK_HAK } from "@/lib/istek";
 import { olurVerisi } from "@/lib/olur";
 import { alanliOturum } from "@/lib/oturum";
 
@@ -19,7 +20,7 @@ export default async function AnaSayfa() {
   if (!v.kartlar.length && !v.videolar.length) return <IlkEkran hesapVar={v.hesapVar}>{gunler && <div className="ana-iki">{gunler}</div>}</IlkEkran>;
   const yeni = (
     <section className="ob-bolum"><h2>Yeni video</h2>
-      <div className="mudur"><p>Aklındaki videoyu birkaç cümleyle yaz. Onaylanınca hazırlanmaya başlar.</p><Link className="ob-ikincil" href="/panel/istekler">Video iste</Link></div>
+      <div className="mudur"><p>Aklındaki videoyu birkaç cümleyle yaz. Günde {GUNLUK_HAK} video isteyebilirsin.</p><Link className="ob-ikincil" href="/panel/istekler">Video iste</Link></div>
     </section>);
   return (
     <div className="ana-ekran">

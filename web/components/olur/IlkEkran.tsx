@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { alanOlustur, ilkIstek } from "@/app/panel/eylemler";
 import { EylemFormu } from "@/components/Form";
-import { DILLER } from "@/lib/istek";
+import { DILLER, GUNLUK_HAK } from "@/lib/istek";
 import { Bant } from "./Bant";
 
 /** Bandında henüz videosu olmayan üye: Olur'un kendi videolarını izler, ilk isteğini yanında yazar. `marka`: daha alanı da yok, adını burada verir. */
@@ -21,8 +21,11 @@ export function IlkEkran({ marka, hesapVar, children }: { marka?: boolean; hesap
               <label>Videonun adı<input type="text" name="baslik" placeholder="ör. Sabah fırından ne çıkar?" required maxLength={120} /></label>
               <label>Ne anlatsın?<textarea name="prompt" rows={4} maxLength={6000} required placeholder="Nasıl başlasın, ne görünsün, nasıl bitsin?" /></label>
               <fieldset className="diller"><legend>Diller</legend>{Object.entries(DILLER).map(([k, ad]) => <label key={k} className="yan"><input type="checkbox" name="dil" value={k} defaultChecked={k === "tr"} />{ad}</label>)}</fieldset>
+              <fieldset className="diller goruntu"><legend>Görüntü</legend>
+                <label className="yan"><input type="radio" name="goruntu" value="cizim" defaultChecked />Çizim ve yazı, hemen sıraya girer</label>
+                <label className="yan"><input type="radio" name="goruntu" value="gercekci" />Gerçekçi yapay zekâ görüntüsü, önce onay bekler</label></fieldset>
             </EylemFormu>
-            <p className="soluk kucuk">İstek önce onaya gider, onaylanınca hazırlanmaya başlar.</p>
+            <p className="soluk kucuk">Günde {GUNLUK_HAK} video isteyebilirsin.</p>
             {marka ? (
               <details><summary>Önce hesaplarımı bağlamak istiyorum</summary>
                 <EylemFormu eylem={alanOlustur} dugme="Devam et" sinif="ilk-form"><label>Markanın adı<input type="text" name="ad" required maxLength={80} /></label></EylemFormu>

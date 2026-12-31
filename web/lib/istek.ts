@@ -16,6 +16,8 @@ export const markaSema = z.object({ tanim: alan, prompt: alan, bicim: alan, gors
 export type MarkaBilgisi = z.infer<typeof markaSema>;
 
 export const DILLER = { tr: "Türkçe", en: "İngilizce", es: "İspanyolca" } as const;
+/** Bir üyenin bir günde isteyebileceği video ve bir video için bir günde isteyebileceği düzeltme. */
+export const GUNLUK_HAK = 3;
 /** Bir alanda aynı anda onay bekleyebilecek istek sayısı. */
 export const EN_COK_BEKLEYEN = 20;
 export const IS_DURUMU: Record<string, [renk: string, ad: string]> = {

@@ -54,7 +54,7 @@ export default async function Panel() {
         <header className="baslik"><h1>Panel</h1><a className="dugme" href={AJANS}>Robotları aç</a></header>
         {onay > 0 && <h2>Onayını bekleyenler</h2>}
         {((isler || []) as Is[]).map((i) => (
-          <IsKarti key={i.id} is={i} harcanan={isHarcanan(i.id)} ust={`${ad.get(i.calisma_alani)}, ${kisi.get(i.yazan ?? "") ?? "bilinmiyor"}`}><div className="satir"><OnayFormu id={i.id} sinir={i.kredi_sinir} /></div></IsKarti>))}
+          <IsKarti key={i.id} is={i} harcanan={isHarcanan(i.id)} ust={`${ad.get(i.calisma_alani)}, ${kisi.get(i.yazan ?? "") ?? "bilinmiyor"}`}>{!i.onizleme && <p className="olur-not">Onaylarsan Higgsfield kredisi harcanır.</p>}<div className="satir"><OnayFormu id={i.id} sinir={i.kredi_sinir} /></div></IsKarti>))}
         {((hazirlar || []) as Is[]).map((i) => (
           <IsKarti key={i.id} is={i} harcanan={isHarcanan(i.id)} ust={ad.get(i.calisma_alani)}><IsKarari id={i.id} ad={i.baslik} /></IsKarti>))}
         {(taslaklar || []).map((t) => {
