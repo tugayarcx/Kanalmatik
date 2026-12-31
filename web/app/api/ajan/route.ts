@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { DILLER, EN_COK_BEKLEYEN, IS_SUTUNLARI, krediTopla, markaSema, bekleyenSayisi, type Is } from "@/lib/istek";
+import { ekOku, fotoLinkleri } from "@/lib/ekler";
 import { ADIM_TURLERI } from "@/lib/adimTipleri";
 import { DURAK_ADLARI, URETIM_ADIMI } from "@/lib/adim";
 import { ajanDogrula } from "@/lib/mcp";
@@ -26,12 +27,15 @@ export async function GET(istek: Request) {
   const ids = (isler || []).map((i) => i.id);
   const { data: kredi } = ids.length ? await db.from("kredi_ozeti").select("is_id, calisma_alani, kredi, ses").in("is_id", ids) : { data: [] };
   const harcanan = krediTopla(kredi, "is_id");
+  // Fotoğraf linkleri 6 saat açık kalır. Açılamazsa öteki işler yine okunur, sayı eksik olduğunu gösterir.
+  const foto = await fotoLinkleri((isler || []).flatMap((i) => ekOku(i.ekler).foto)).catch((e) => (console.error("istek fotoğrafları açılamadı", e), new Map<string, string>()));
+  const ekler = (x: unknown) => { const e = ekOku(x); return { fotograf_sayisi: e.foto.length, fotograflar: e.foto.flatMap((y) => foto.get(y) ?? []), ornek_linkler: e.linkler, hazir_metin: e.metin }; };
   return cevapla({
     onay_bekleyen: bekleyen,
     alanlar: (alanlar || []).map((a) => ({
       id: a.calisma_alani, ad: (a.calisma_alanlari as unknown as { ad: string }).ad, marka: markaSema.parse(a.marka ?? {}),
       isler: ((isler || []) as Is[]).filter((i) => i.calisma_alani === a.calisma_alani).map(({ yazan, calisma_alani, ...i }) => ({
-        ...i, kredi_harcanan: harcanan(i.id).goruntu, ses_harcanan: harcanan(i.id).ses, kredi_kalan: (i.kredi_sinir ?? 0) - harcanan(i.id).goruntu })),
+        ...i, ekler: ekler(i.ekler), kredi_harcanan: harcanan(i.id).goruntu, ses_harcanan: harcanan(i.id).ses, kredi_kalan: (i.kredi_sinir ?? 0) - harcanan(i.id).goruntu })),
     })),
   });
 }

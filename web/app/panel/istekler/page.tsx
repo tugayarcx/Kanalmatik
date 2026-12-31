@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { EylemFormu, Gonder } from "@/components/Form";
+import { IstekIcerigi } from "@/components/IstekIcerigi";
 import { IsKarti } from "@/components/Istekler";
 import { OnayFormu } from "@/components/OnayFormu";
 import { DILLER, hakYazisi, IS_SUTUNLARI, kalanHak, krediTopla, type Is } from "@/lib/istek";
@@ -19,9 +20,9 @@ export default async function Istekler() {
       <header className="baslik"><div><h1>İstekler</h1><p className="soluk">
         {alan.ad} için yeni videolar. {kalan == null ? "Senin eklediğin istek onaylı sayılır." : hakYazisi(kalan)} Bu alanda şimdiye kadar {toplam.goruntu} görüntü ve {toplam.ses} ses kredisi harcandı.</p></div></header>
       {kalan !== 0 && <section className="kart yigin"><h2>Yeni video iste</h2>
-        <EylemFormu eylem={istekEkle} dugme={profil?.yonetici ? "Üretim sırasına ekle" : "İsteği gönder"}>
+        <EylemFormu eylem={istekEkle} dugme={profil?.yonetici ? "Üretim sırasına ekle" : "İsteği gönder"} koru>
           <label>Videonun adı<input type="text" name="baslik" required maxLength={120} /></label>
-          <label>Prompt<textarea name="prompt" required rows={6} maxLength={6000} placeholder="Ne anlatsın, nasıl başlasın, ne görünsün, nasıl bitsin?" /></label>
+          <IstekIcerigi etiket="Ne anlatsın?" satir={6} ipucu="Nasıl başlasın, ne görünsün, nasıl bitsin?" />
           <div className="satir istek-satiri">
             <fieldset className="diller"><legend>Diller</legend>{Object.entries(DILLER).map(([k, ad]) => <label key={k} className="yan"><input type="checkbox" name="dil" value={k} defaultChecked={k === "tr"} />{ad}</label>)}</fieldset>
             {!profil?.yonetici && <fieldset className="diller goruntu"><legend>Görüntü</legend>
