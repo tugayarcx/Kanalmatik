@@ -1,5 +1,6 @@
 import "server-only";
 import { z } from "zod";
+import { cache } from "react";
 import { ACIK_NOT, ekranVerisi } from "./ajans";
 import { DILLER } from "./istek";
 import type { oturum } from "./oturum";
@@ -11,7 +12,7 @@ import type { GunSatiri, OlurVideo } from "./olurTipleri";
 type Oturum = Awaited<ReturnType<typeof oturum>>;
 
 const gunAdi = (iso: string, o: Intl.DateTimeFormatOptions) => new Date(iso + "T12:00:00Z").toLocaleDateString("tr-TR", { timeZone: "UTC", ...o });
-const yerel = (d = new Date()) => d.toLocaleString("sv-SE", { timeZone: "Europe/Istanbul" }).replace(" ", "T").slice(0, 16);
+export const yerel = (d = new Date()) => d.toLocaleString("sv-SE", { timeZone: "Europe/Istanbul" }).replace(" ", "T").slice(0, 16);
 
 /** İstanbul saatiyle "2026-12-29T18:00" → "yarın 18.00", "salı 18.00", "3 Ocak 18.00". Saat verilmezse yalnız gün. */
 export function neZaman(t: string, bugun = bugunIstanbul()) {
@@ -60,9 +61,12 @@ const ajansSema = z.object({
   mudur: z.looseObject({ metin: z.string(), zaman: z.string().nullish() }).nullable().catch(null),
 });
 
+/** Ajansın kaydı. Aynı istekte Bugün ekranı da okur, veritabanına bir kez gidilir. */
+export const ajansOku = cache(() => ekranVerisi(true, null).catch((e) => (console.error("ajans verisi okunamadı", e), null)));
+
 /** Ajansın onay kapısındaki videolar ve Müdür'ün sözü. Yalnız platform yöneticisi için çağrılır. */
 async function ajansKapisi(bugun: string) {
-  const v = await ekranVerisi(true, null).catch((e) => (console.error("ajans verisi okunamadı", e), null));
+  const v = await ajansOku();
   const s = ajansSema.parse({ markalar: v?.icerik?.MARKALAR, onay: v?.kayit?.onay, mudur: v?.mudur });
   const ad = new Map(s.markalar.map((m) => [m.id, m.ad]));
   const acik = (tur: string) => new Set((v?.notlar ?? []).filter((n) => n.tur === tur && ACIK_NOT.includes(n.durum)).map((n) => `${n.video}|${n.surum}`));

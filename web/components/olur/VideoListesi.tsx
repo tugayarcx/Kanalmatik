@@ -5,8 +5,9 @@ import { useIzle, VideoKarti } from "./Izle";
 
 const SIRA = ["bekliyor", "verildi", "duzeltmede", "sirada", "yayinda", "sorun"] as const;
 
-export function VideoListesi({ videolar }: { videolar: OlurVideo[] }) {
-  const [suz, setSuz] = useState<OlurVideo["durum"] | null>(null), [ac, izle] = useIzle();
+/** `ilk`: açılışta seçili süzgeç. */
+export function VideoListesi({ videolar, ilk = null }: { videolar: OlurVideo[]; ilk?: OlurVideo["durum"] | null }) {
+  const [suz, setSuz] = useState<OlurVideo["durum"] | null>(ilk), [ac, izle] = useIzle();
   const say = (d: OlurVideo["durum"]) => videolar.filter((v) => v.durum === d).length;
   const cip = (d: OlurVideo["durum"] | null, ad: string, n: number) => <button key={d ?? "tum"} type="button" aria-pressed={suz === d} onClick={() => setSuz(d)}>{ad} {n}</button>;
   const l = videolar.filter((v) => !suz || v.durum === suz);
