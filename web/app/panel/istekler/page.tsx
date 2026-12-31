@@ -32,8 +32,8 @@ export default async function Istekler() {
       {((isler || []) as Is[]).map((i) => (
         <IsKarti key={i.id} is={i} harcanan={harcanan(i.id)}>
           <div className="satir">
-            {profil?.yonetici && i.durum === "bekliyor" && <OnayFormu id={i.id} />}
-            {["bekliyor", "reddedildi"].includes(i.durum) && (yonetebilir || i.yazan === kullanici.id) && <form action={istekSil}><input type="hidden" name="id" value={i.id} /><Gonder sinif="dugme ikincil">Sil</Gonder></form>}
+            {profil?.yonetici && i.durum === "bekliyor" && <OnayFormu id={i.id} sinir={i.kredi_sinir} />}
+            {["bekliyor", "reddedildi"].includes(i.durum) && !i.onizleme && (yonetebilir || i.yazan === kullanici.id) && <form action={istekSil}><input type="hidden" name="id" value={i.id} /><Gonder sinif="dugme ikincil">Sil</Gonder></form>}
           </div>
         </IsKarti>))}
     </>

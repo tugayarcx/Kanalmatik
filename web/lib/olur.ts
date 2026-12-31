@@ -4,7 +4,7 @@ import { cache } from "react";
 import { ACIK_NOT, ekranVerisi } from "./ajans";
 import type { BantKarti } from "./bantYolu";
 import { dogrudanMi } from "./dogrudan";
-import { DILLER } from "./istek";
+import { DILLER, duzeltmeIstegi } from "./istek";
 import type { oturum } from "./oturum";
 import { bugunIstanbul, gunEkle } from "./pil";
 import { alanlariOku, markaBul } from "./sohbet";
@@ -98,13 +98,16 @@ export async function olurVerisi(o: Oturum) {
   for (const { alan, isler, u, d } of alanlar) {
     const dogrudan = alan.rol === "uye" ? [] : d.hesaplar.filter((h) => dogrudanMi(h.kaynak_id.split(":")[0])).map((h) => ({ id: h.id, platform: h.platform, ad: h.kullanici_adi ?? h.kanal }));
     for (const i of isler) {
-      if (i.durum === "bekliyor") { durak.fikir++; banda(1, i.id, i.baslik, "Onay bekliyor. Onaylanınca senaryosu yazılır."); }
+      // Hazır videonun düzeltmesi: onay beklerken ve yeniden yapılırken video ekranda kalır.
+      const istendi = duzeltmeIstegi(i), duzeltmede = !!i.onizleme && !!i.duzeltme && ["bekliyor", "onaylandi", "yapiliyor", "hazir"].includes(i.durum);
+      if (duzeltmede) { durak.kurgu++; banda(4, i.id, i.baslik, istendi ? "Düzeltme istendi, onay bekliyor." : "Düzeltmesi yapılıyor."); }
+      else if (i.durum === "bekliyor") { durak.fikir++; banda(1, i.id, i.baslik, "Onay bekliyor. Onaylanınca senaryosu yazılır."); }
       else if (i.durum === "onaylandi") { durak.senaryo++; banda(2, i.id, i.baslik, "Onaylandı, senaryo sırasında."); }
-      else if (i.durum === "yapiliyor" || (i.durum === "hazir" && i.duzeltme)) { durak.kurgu++; banda(4, i.id, i.baslik, i.duzeltme ? "Düzeltmesi yapılıyor." : "Ses ve görüntü hazırlanıyor."); }
-      if (i.durum !== "hazir" || !i.onizleme) continue;
+      else if (i.durum === "yapiliyor") { durak.kurgu++; banda(4, i.id, i.baslik, "Ses ve görüntü hazırlanıyor."); }
+      if (!i.onizleme || (i.durum !== "hazir" && !duzeltmede)) continue;
       const film = /\.mp4(\?|$)/.test(i.onizleme);
       istekler.push({ id: i.id, ad: i.baslik, marka: alan.ad, dil: i.diller.map((x) => DILLER[x as keyof typeof DILLER] ?? x).join(", "), kapak: null, video: film ? i.onizleme : null, link: film ? null : i.onizleme,
-        yer: i.istenen_gun ? neZaman(i.istenen_gun, bugun) : "gün seçilmedi", durum: i.duzeltme ? "duzeltmede" : i.yayin_onayi ? "verildi" : "bekliyor", istenen: yonetici && i.duzeltme || undefined, karar: yonetici ? { tur: "is" } : undefined,
+        yer: istendi ? "düzeltme onay bekliyor" : i.istenen_gun ? neZaman(i.istenen_gun, bugun) : "gün seçilmedi", durum: i.duzeltme ? "duzeltmede" : i.yayin_onayi ? "verildi" : "bekliyor", istenen: (yonetici || (alan.rol !== "uye" && i.durum !== "hazir")) && i.duzeltme || undefined, karar: yonetici ? { tur: "is" } : alan.rol !== "uye" ? { tur: "uye" } : undefined,
         planla: dogrudan.length && film && i.yayin_onayi && !i.duzeltme ? { alan: alan.id, gun: i.istenen_gun && i.istenen_gun > bugun ? i.istenen_gun : gunEkle(bugun, 1), hesaplar: dogrudan } : undefined });
     }
     for (const v of u?.videolar ?? []) {
