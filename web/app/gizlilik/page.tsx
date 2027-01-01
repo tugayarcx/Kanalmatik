@@ -17,11 +17,11 @@ export default async function GizlilikSayfasi({ searchParams }: { searchParams: 
   return (
     <div className="orta"><div className="kart yigin"><Logo />
       <h1>Gizlilik</h1>
-      <p className="soluk kucuk">Son güncelleme: 28 Aralık 2026</p>
+      <p className="soluk kucuk">Son güncelleme: 31 Aralık 2026</p>
       {silme && <p className={"mesaj " + (silindi ? "bilgi" : "hata")}>{silindi ? "Silme isteğin tamamlandı. Instagram hesabından aldığımız bilgiler silindi." : "Bu kodla bir silme isteği bulunamadı."}</p>}
       <p>Olur, markaların sosyal medya videolarını planladığı ve onayladığı bir uygulama. Bu sayfa hangi bilgiyi neden tuttuğumuzu anlatır.</p>
       <h2>Tuttuğumuz bilgiler</h2>
-      <p>E-posta adresin, yazdıysan adın ve şifrenin geri çevrilemeyen özeti. Uygulamaya girdiğin marka bilgileri, video istekleri, notlar ve bağladığın hesapların paylaşım takvimi.</p>
+      <p>E-posta adresin, yazdıysan adın ve şifrenin geri çevrilemeyen özeti. Uygulamaya girdiğin marka bilgileri, video istekleri, bunlara eklediğin fotoğraf, link ve metinler, notlar ve bağladığın hesapların paylaşım takvimi.</p>
       <h2>Google ile giriş</h2>
       <p>Google&apos;dan yalnız adını, e-posta adresini ve profil resmini alırız. Bunları hesabını açmak ve seni tanımak için kullanırız. Gmail, Drive ya da takvimine erişmeyiz. Bu bilgileri satmayız, reklamda ya da yapay zekâ eğitiminde kullanmayız.</p>
       <h2>Instagram ve YouTube hesabı bağlarsan</h2>
@@ -29,7 +29,7 @@ export default async function GizlilikSayfasi({ searchParams }: { searchParams: 
       <p>YouTube bağlantısı YouTube API Hizmetleri&apos;ni kullanır: <a href="https://www.youtube.com/t/terms">YouTube Hizmet Şartları</a>, <a href="https://policies.google.com/privacy">Google Gizlilik Politikası</a>.</p>
       <p>Bağlantılar sayfasında Kaldır&apos;a bastığında izin anahtarını ve o hesaptan gelen her şeyi hemen sileriz. İzni <a href="https://myaccount.google.com/permissions">Google hesabından</a> ya da Instagram için Meta Business ayarlarındaki bağlı uygulamalardan da geri alabilirsin.</p>
       <h2>Kimlerle paylaşırız</h2>
-      <p>Uygulamayı çalıştıran hizmetlerle: Supabase (veritabanı ve giriş), Vercel (site) ve Resend (e-posta). Video isteklerinin metni, videoyu hazırlamak için Anthropic, Higgsfield ve ElevenLabs&apos;e gidebilir. Google&apos;dan gelen bilgiler bu üçüne gönderilmez. Marka alanındaki ekip arkadaşların adını ve e-postanı görebilir.</p>
+      <p>Uygulamayı çalıştıran hizmetlerle: Supabase (veritabanı ve giriş), Vercel (site) ve Resend (e-posta). Video isteklerinin metni ve ekleri, videoyu hazırlamak için Anthropic, Higgsfield ve ElevenLabs&apos;e gidebilir. Google&apos;dan gelen bilgiler bu üçüne gönderilmez. Marka alanındaki ekip arkadaşların adını ve e-postanı görebilir.</p>
       <h2>Çerezler</h2>
       <p>Yalnız oturumunu açık tutan ve seçtiğin marka alanını hatırlayan çerezleri kullanırız. Reklam ve izleme çerezi yok.</p>
       <h2>Silme ve iletişim</h2>

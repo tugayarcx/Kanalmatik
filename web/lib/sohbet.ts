@@ -1,4 +1,5 @@
 import "server-only";
+import { ekOku, ekYazisi } from "./ekler";
 import { DILLER, duzeltmeIstegi, IS_SUTUNLARI, markaSema, type Is } from "./istek";
 import { alanDurumu } from "./durum";
 import type { oturum } from "./oturum";
@@ -50,7 +51,7 @@ function isKarti(alan: string, i: Is): Kart {
   const video = i.onizleme && /\.mp4(\?|$)/.test(i.onizleme) ? i.onizleme : null;
   return i.durum === "hazir"
     ? { id: i.id, tur: "hazir", alan: i.calisma_alani, ad: i.baslik, alt, metin: i.cevap, video, kapak: null, link: video ? null : i.onizleme, duzeltilir: true }
-    : { id: i.id, tur: "bekliyor", alan: i.calisma_alani, ad: i.baslik, alt, metin: duzeltmeIstegi(i) ? `Hazır video için istenen düzeltme: ${i.duzeltme}` : i.prompt, video: duzeltmeIstegi(i) ? video : null, kapak: null, kredi: i.kredi_sinir ?? 50, duzeltilir: false };
+    : { id: i.id, tur: "bekliyor", alan: i.calisma_alani, ad: i.baslik, alt, metin: duzeltmeIstegi(i) ? `Hazır video için istenen düzeltme: ${i.duzeltme}` : i.prompt + ekYazisi(ekOku(i.ekler)), video: duzeltmeIstegi(i) ? video : null, kapak: null, kredi: i.kredi_sinir ?? 50, duzeltilir: false };
 }
 
 export async function sohbetVerisi(o: Oturum): Promise<SohbetVerisi> {

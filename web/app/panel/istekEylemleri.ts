@@ -1,6 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { DILLER, DUZELTME_SUTUNLARI, duzeltmeIstegi, EN_COK_BEKLEYEN, GUNLUK_DUZELTME, HAK_BITTI, kalanHak, markaSema } from "@/lib/istek";
+import { ekleriYaz, ekOku, fotoSil, istekIcerigi } from "@/lib/ekler";
 import { alanliOturum, oturum } from "@/lib/oturum";
 import { bugunIstanbul } from "@/lib/pil";
 import { olayYaz } from "@/lib/senk";
@@ -28,10 +29,12 @@ async function onayci() {
 
 export async function istekEkle(_: Sonuc, f: FormData): Promise<Sonuc> {
   const { db, alan, kullanici, profil } = await alanliOturum(f.get("alan") as string | null);
-  const baslik = String(f.get("baslik") || "").trim().slice(0, 120), prompt = String(f.get("prompt") || "").trim().slice(0, 6000);
+  const baslik = String(f.get("baslik") || "").trim().slice(0, 120);
   const diller = f.getAll("dil").map(String).filter((d) => d in DILLER), gun = String(f.get("gun") || "");
-  if (!baslik || !prompt) return { hata: "Videonun adını ve promptu yaz." };
+  if (!baslik) return { hata: "Videonun adını yaz." };
   if (!diller.length) return { hata: "En az bir dil seç." };
+  const icerik = await istekIcerigi(f);
+  if ("hata" in icerik) return icerik;
   const sinir = profil?.yonetici ? sinirOku(f) : null;
   if (profil?.yonetici && sinir == null) return { hata: "Kredi sınırı 0 ile 1000 arasında olmalı." };
   if (!profil?.yonetici && !await kalanHak(kullanici.id)) return { hata: HAK_BITTI };
@@ -40,8 +43,14 @@ export async function istekEkle(_: Sonuc, f: FormData): Promise<Sonuc> {
   const { count } = await db.from("isler").select("id", { count: "exact", head: true }).eq("calisma_alani", alan.id).eq("durum", "bekliyor");
   if ((count ?? 0) >= EN_COK_BEKLEYEN) return { hata: `Onay bekleyen ${EN_COK_BEKLEYEN} istek var. Önce onların sonuçlanması gerekiyor.` };
   const { data, error } = await db.from("isler")
-    .insert({ calisma_alani: alan.id, baslik, prompt, diller, istenen_gun: /^\d{4}-\d{2}-\d{2}$/.test(gun) ? gun : null, yazan: kullanici.id }).select("id").single();
+    .insert({ calisma_alani: alan.id, baslik, prompt: icerik.prompt, diller, istenen_gun: /^\d{4}-\d{2}-\d{2}$/.test(gun) ? gun : null, yazan: kullanici.id }).select("id").single();
   if (error) return { hata: error.message };
+  // Ekler onaydan önce yazılır: ajan isteği eksik görmesin. Yazılamazsa istek hiç kalmaz, haktan düşmez.
+  try { await ekleriYaz(alan.id, data.id, icerik); } catch (e) {
+    console.error("istek ekleri yazılamadı", e);
+    await yoneticiIstemci().from("isler").delete().eq("id", data.id);
+    return { hata: "Eklerin yüklenemedi, istek gönderilmedi. Yeniden dene." };
+  }
   if (onayli != null) {
     const { error: e } = await yoneticiIstemci().from("isler").update({ ...onay(kullanici.id, onayli), ...(kendiliginden && { onaylayan: null }) }).eq("id", data.id);
     if (e) return { hata: kendiliginden ? "İstek kaydedildi ama sıraya giremedi. Onaya düştü." : "İstek kaydedildi ama onaylanamadı. Aşağıdan onayla." };
@@ -120,7 +129,8 @@ export async function duzeltmeIste(id: string, metin: string): Promise<Sonuc> {
 
 export async function istekSil(f: FormData) {
   const { db, alan } = await alanliOturum();
-  await db.from("isler").delete().eq("id", String(f.get("id"))).eq("calisma_alani", alan.id).is("onizleme", null);
+  const { data } = await db.from("isler").delete().eq("id", String(f.get("id"))).eq("calisma_alani", alan.id).is("onizleme", null).select("ekler");
+  await fotoSil((data ?? []).flatMap((i) => ekOku(i.ekler).foto));
   tazele();
 }
 

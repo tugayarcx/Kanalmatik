@@ -1,4 +1,5 @@
 "use server";
+import { istekIcerigi } from "@/lib/ekler";
 import { randomBytes } from "node:crypto";
 import { cookies, headers } from "next/headers";
 import { revalidatePath } from "next/cache";
@@ -43,7 +44,9 @@ export async function alanOlustur(_: Sonuc, f: FormData): Promise<Sonuc> {
 
 /** İlk ekrandaki form: markası olmayana önce alanını açar, sonra isteği yazar. İstek her zamanki gibi onaya gider. */
 export async function ilkIstek(once: Sonuc, f: FormData): Promise<Sonuc> {
-  if (!String(f.get("baslik") || "").trim() || !String(f.get("prompt") || "").trim()) return { hata: "Videonun adını ve ne anlatacağını yaz." };
+  if (!String(f.get("baslik") || "").trim()) return { hata: "Videonun adını yaz." };
+  const icerik = await istekIcerigi(f); // marka açılmadan önce bakılır
+  if ("hata" in icerik) return icerik;
   if (!f.getAll("dil").length) return { hata: "En az bir dil seç." };
   const { alan } = await oturum();
   if (!alan) {
@@ -52,7 +55,11 @@ export async function ilkIstek(once: Sonuc, f: FormData): Promise<Sonuc> {
     f.set("alan", s.id);
   } else f.delete("alan");
   const s = await istekEkle(once, f);
-  if (s?.hata) return s;
+  if (s?.hata) {
+    // Az önce açılan boş alan geri alınır: kalsaydı sayfa yenilenir, yazılanlar ve hata kaybolurdu.
+    if (!alan) { await yoneticiIstemci().from("calisma_alanlari").delete().eq("id", String(f.get("alan"))); (await cookies()).delete("ca"); }
+    return s;
+  }
   redirect("/panel");
 }
 
